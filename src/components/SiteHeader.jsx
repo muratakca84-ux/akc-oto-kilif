@@ -6,13 +6,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import AuthNavMenu from "@/components/AuthNavMenu";
 import Icon from "@/components/Icon";
-import { getContact } from "@/lib/site-config";
+import { getContact, logoSrc } from "@/lib/site-config";
 import { useSiteSettings } from "@/lib/use-site-settings";
 
 const NAV = [
   ["/#hizmetler", "Hizmetler"],
   ["/urunler", "Ürünler"],
-  ["/#surec", "Süreç"],
+  ["/#malzeme", "Malzeme"],
   ["/#galeri", "Uygulamalar"],
   ["/#sss", "SSS"],
   ["/#iletisim", "İletişim"],
@@ -22,6 +22,14 @@ export default function SiteHeader() {
   const settings = useSiteSettings();
   const contact = getContact(settings);
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -36,33 +44,11 @@ export default function SiteHeader() {
   }, [open]);
 
   return (
-    <header className="site-header">
-      <div className="topbar">
-        <div className="container topbar-inner">
-          <span className="topbar-item">
-            <Icon name="pin" size={15} />
-            {contact.address}
-          </span>
-          <span className="topbar-item topbar-hours">
-            <Icon name="clock" size={15} />
-            {contact.workingHours}
-          </span>
-          <span className="topbar-spacer" />
-          <a className="topbar-item" href={contact.emailHref}>
-            <Icon name="mail" size={15} />
-            {contact.email}
-          </a>
-          <a className="topbar-item topbar-strong" href={contact.phoneHref}>
-            <Icon name="phone" size={15} />
-            {contact.phoneDisplay}
-          </a>
-        </div>
-      </div>
-
+    <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
       <div className="navbar">
         <div className="container navbar-inner">
           <Link className="brand" href="/" aria-label={`${settings.businessName} ana sayfa`}>
-            <img className="brand-logo" src={settings.brandLogoUrl} alt="" width={44} height={44} />
+            <img className="brand-logo" src={logoSrc(settings.brandLogoUrl)} alt="" width={44} height={44} />
             <span className="brand-text">
               <strong>{settings.businessName}</strong>
               <small>{settings.brandSubtitle}</small>
@@ -78,6 +64,10 @@ export default function SiteHeader() {
           </nav>
 
           <div className="nav-actions">
+            <a className="nav-phone" href={contact.phoneHref}>
+              <Icon name="phone" size={16} />
+              <span>{contact.phoneDisplay}</span>
+            </a>
             <AuthNavMenu />
             <Link className="btn btn-primary btn-sm nav-cta" href="/#iletisim">
               Teklif Al
@@ -98,6 +88,10 @@ export default function SiteHeader() {
 
       <div id="mobile-menu" className={`mobile-menu ${open ? "is-open" : ""}`} hidden={!open}>
         <nav aria-label="Mobil menü">
+          <Link href="/" onClick={() => setOpen(false)}>
+            Ana sayfa
+            <Icon name="chevron" size={18} />
+          </Link>
           {NAV.map(([href, label]) => (
             <Link key={href} href={href} onClick={() => setOpen(false)}>
               {label}

@@ -4,16 +4,19 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { addDoc, collection, limit, onSnapshot, orderBy, query, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { collection, limit, onSnapshot, orderBy, query } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import FloatingContactButtons from "@/components/FloatingContactButtons";
 import SeoStructuredData from "@/components/SeoStructuredData";
 import Icon from "@/components/Icon";
-import { trackEvent } from "@/lib/analytics";
+import GalleryLightbox from "@/components/home/GalleryLightbox";
+import LeadForm, { EMPTY_LEAD_FORM } from "@/components/home/LeadForm";
+import MaterialPicker from "@/components/home/MaterialPicker";
+import Reviews from "@/components/home/Reviews";
 import { SERVICE_PAGES } from "@/lib/seo";
-import { getContact, onlyDigits, SITE_FALLBACK } from "@/lib/site-config";
+import { getContact, SITE_FALLBACK } from "@/lib/site-config";
 import { useSiteSettings } from "@/lib/use-site-settings";
 
 const FALLBACK_GALLERY = [
@@ -23,10 +26,10 @@ const FALLBACK_GALLERY = [
 ];
 
 const KEY_FACTS = [
-  { icon: "ruler", title: "Model uyumlu ölçü", text: "Marka, model ve yıla göre kesim" },
-  { icon: "shield", title: "Airbag uyumlu", text: "Güvenlik donanımına uygun dikim" },
-  { icon: "wrench", title: "Atölyede montaj", text: "Karatay'da randevulu uygulama" },
-  { icon: "truck", title: "Filo çözümleri", text: "Taksi, servis ve ticari araçlar" },
+  { title: "Model uyumlu ölçü", text: "Marka, model ve yıla göre kesim" },
+  { title: "Airbag uyumlu dikim", text: "Yan hava yastığı bölgesi açık kalır" },
+  { title: "Atölyede montaj", text: "Karatay'da randevulu uygulama" },
+  { title: "Filo çözümleri", text: "Taksi, servis ve ticari araçlar" },
 ];
 
 const PROMISES = [
@@ -36,8 +39,6 @@ const PROMISES = [
   { title: "Satış sonrası destek", text: "Uygulama sonrası kullanım ve bakım konusunda destek verilir." },
 ];
 
-const EMPTY_FORM = { name: "", phone: "", email: "", vehicle: "", message: "", privacyConsent: false };
-
 function listOr(value, fallback) {
   return Array.isArray(value) && value.length ? value : fallback;
 }
@@ -46,8 +47,7 @@ export default function Home() {
   const settings = useSiteSettings();
   const contact = getContact(settings);
   const [galleryItems, setGalleryItems] = useState([]);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [status, setStatus] = useState({ state: "idle", message: "" });
+  const [form, setForm] = useState(EMPTY_LEAD_FORM);
 
   useEffect(() => {
     const galleryQuery = query(collection(db, "gallery"), orderBy("sortOrder", "asc"), limit(60));
@@ -64,6 +64,11 @@ export default function Home() {
   const vehicleGroups = listOr(settings.vehicleGroups, SITE_FALLBACK.vehicleGroups);
   const advantages = listOr(settings.advantages, SITE_FALLBACK.advantages);
   const processSteps = listOr(settings.processSteps, SITE_FALLBACK.processSteps);
+  // Panelden özel görsel seçilmediyse dikiş detayı fotoğrafı gösterilir.
+  const showcaseImage =
+    settings.showcaseImageUrl && settings.showcaseImageUrl !== SITE_FALLBACK.showcaseImageUrl
+      ? settings.showcaseImageUrl
+      : "/images/seat-stitch-detail.jpg";
   const faqs = listOr(settings.faqs, SITE_FALLBACK.faqs).filter((item) => item?.q && item?.a);
 
   const gallery = useMemo(() => {
@@ -73,66 +78,19 @@ export default function Home() {
     const seen = new Set();
     return [...uploaded, ...FALLBACK_GALLERY]
       .filter((item) => (seen.has(item.imageUrl) ? false : seen.add(item.imageUrl)))
-      .slice(0, 6);
+      .slice(0, 7);
   }, [galleryItems]);
 
-  function updateField(key, value) {
-    setForm((current) => ({ ...current, [key]: value }));
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    if (status.state === "sending") return;
-
-    const payload = {
-      name: form.name.trim(),
-      phone: form.phone.trim(),
-      email: form.email.trim().toLowerCase(),
-      vehicle: form.vehicle.trim(),
-      message: form.message.trim(),
-    };
-
-    if (!payload.name || !payload.phone || !payload.message) {
-      setStatus({ state: "error", message: "Ad soyad, telefon ve mesaj alanları zorunludur." });
-      return;
-    }
-    if (onlyDigits(payload.phone).length < 10) {
-      setStatus({ state: "error", message: "Lütfen geçerli bir telefon numarası girin." });
-      return;
-    }
-    if (!form.privacyConsent) {
-      setStatus({ state: "error", message: "Devam etmek için KVKK aydınlatma metnini onaylayın." });
-      return;
-    }
-
-    setStatus({ state: "sending", message: "" });
-
-    try {
-      await addDoc(collection(db, "leads"), {
-        ...payload,
-        phoneDigits: onlyDigits(payload.phone),
-        userId: auth.currentUser?.uid || "",
-        source: "homepage_contact_form",
-        status: "new",
-        privacyConsent: true,
-        privacyConsentAt: serverTimestamp(),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-
-      trackEvent("generate_lead", {
-        contact_method: "contact_form",
-        vehicle_provided: Boolean(payload.vehicle),
-        page_path: "/",
-      });
-      setForm(EMPTY_FORM);
-      setStatus({ state: "success", message: "Talebiniz alındı. En kısa sürede sizinle iletişime geçeceğiz." });
-    } catch {
-      setStatus({
-        state: "error",
-        message: "Talep şu anda gönderilemedi. Lütfen telefon veya WhatsApp üzerinden bize ulaşın.",
-      });
-    }
+  // Malzeme seçicisinden gelen seçimi teklif formunun mesajına ekler.
+  function applyChoice(text) {
+    setForm((current) => {
+      const rest = current.message
+        .split("\n")
+        .filter((line) => !/^(Malzeme|Renk): /.test(line))
+        .join("\n")
+        .trim();
+      return { ...current, message: rest ? `${text}\n${rest}` : `${text}\n` };
+    });
   }
 
   return (
@@ -144,94 +102,103 @@ export default function Home() {
       <main id="top">
         {/* HERO */}
         <section className="hero">
+          <div className="hero-media">
+            <img
+              src={settings.heroImageUrl}
+              alt="Siyah ve konyak deri, araca özel dikilmiş koltuk kılıfı"
+              width={1800}
+              height={1013}
+              fetchPriority="high"
+            />
+          </div>
           <div className="container hero-grid">
             <div className="hero-copy">
-              <p className="eyebrow">{settings.heroEyebrow}</p>
+              <p className="hero-place">{settings.heroEyebrow}</p>
               <h1>{settings.heroTitle}</h1>
               <p className="lead">{settings.heroSubtitle}</p>
               <div className="actions">
                 <Link className="btn btn-primary btn-lg" href="#iletisim">
-                  Teklif Alın <Icon name="arrow" size={18} />
+                  Teklif alın <Icon name="arrow" size={18} />
                 </Link>
                 <a className="btn btn-outline btn-lg" href={contact.whatsappHref()} target="_blank" rel="noreferrer">
                   <Icon name="whatsapp" size={18} /> WhatsApp
                 </a>
               </div>
               <a className="hero-phone" href={contact.phoneHref}>
-                <span>Hemen arayın</span>
+                <span>ya da hemen arayın</span>
                 <strong>{contact.phoneDisplay}</strong>
               </a>
             </div>
-
-            <div className="hero-media">
-              <img src={settings.heroImageUrl} alt="AKC Oto Kılıf araca özel deri koltuk kılıfı uygulaması" />
-            </div>
           </div>
+        </section>
 
+        <section className="facts-band" aria-label="Öne çıkanlar">
           <div className="container">
             <ul className="facts">
               {KEY_FACTS.map((item) => (
                 <li key={item.title}>
-                  <span className="facts-icon">
-                    <Icon name={item.icon} size={22} />
-                  </span>
-                  <div>
-                    <strong>{item.title}</strong>
-                    <span>{item.text}</span>
-                  </div>
+                  <strong>{item.title}</strong>
+                  <span>{item.text}</span>
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
-
-        {/* ARAÇ GRUPLARI */}
-        <section className="band" aria-label="Hizmet verilen araç grupları">
-          <div className="container band-inner">
-            <span className="band-label">Hizmet verdiğimiz araçlar</span>
-            <ul className="band-list">
-              {vehicleGroups.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
+            <p className="vehicle-line">
+              <span>Hizmet verdiğimiz araçlar:</span> {vehicleGroups.join(" · ")}
+            </p>
           </div>
         </section>
 
         {/* HİZMETLER */}
         <section id="hizmetler" className="section">
           <div className="container">
-            <header className="section-head">
-              <p className="eyebrow">{settings.servicesEyebrow}</p>
-              <h2>{settings.servicesTitle}</h2>
+            <header className="section-head section-head--row" data-reveal>
+              <div>
+                <p className="eyebrow">{settings.servicesEyebrow}</p>
+                <h2>{settings.servicesTitle}</h2>
+              </div>
               <p>{settings.servicesText}</p>
             </header>
 
-            <div className="service-grid">
+            <ul className="service-list" data-reveal>
               {SERVICE_PAGES.map((service) => (
-                <Link className="service-card" key={service.slug} href={`/hizmetler/${service.slug}`}>
-                  <div className="service-card-media">
-                    <img src={service.image} alt="" loading="lazy" />
-                  </div>
-                  <div className="service-card-body">
-                    <h3>{service.title}</h3>
-                    <p>{service.description}</p>
-                    <span className="link-arrow">
-                      Detaylı bilgi <Icon name="arrow" size={16} />
+                <li key={service.slug}>
+                  <Link className="service-row" href={`/hizmetler/${service.slug}`}>
+                    <span className="service-row-media">
+                      <img src={service.image} alt="" loading="lazy" width={480} height={320} />
                     </span>
-                  </div>
-                </Link>
+                    <span className="service-row-title">{service.title}</span>
+                    <span className="service-row-text">{service.description}</span>
+                    <span className="service-row-arrow" aria-hidden="true">
+                      <Icon name="arrow" size={22} />
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
+          </div>
+        </section>
+
+        {/* MALZEME VE RENK */}
+        <section id="malzeme" className="section section-alt">
+          <div className="container">
+            <header className="section-head section-head--row" data-reveal>
+              <div>
+                <p className="eyebrow">{settings.fabricsEyebrow}</p>
+                <h2>{settings.fabricsTitle}</h2>
+              </div>
+              <p>{settings.fabricsText}</p>
+            </header>
+            <MaterialPicker settings={settings} onChoose={applyChoice} />
           </div>
         </section>
 
         {/* NEDEN AKC */}
-        <section className="section section-alt">
+        <section className="section">
           <div className="container split">
-            <div className="split-media">
-              <img src={settings.showcaseImageUrl} alt="SUV araçta oto kılıf montajı" loading="lazy" />
-            </div>
-            <div className="split-copy">
+            <figure className="split-media" data-reveal>
+              <img src={showcaseImage} alt="Koltuk kılıfında kontrast dikiş detayı" loading="lazy" width={1400} height={933} />
+            </figure>
+            <div className="split-copy" data-reveal>
               <p className="eyebrow">{settings.materialEyebrow}</p>
               <h2>{settings.materialTitle}</h2>
               <p>{settings.materialText}</p>
@@ -243,7 +210,7 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-              <Link className="btn btn-dark" href="/urunler">
+              <Link className="btn btn-outline" href="/urunler">
                 Ürünleri inceleyin <Icon name="arrow" size={18} />
               </Link>
             </div>
@@ -251,18 +218,17 @@ export default function Home() {
         </section>
 
         {/* SÜREÇ */}
-        <section id="surec" className="section">
+        <section id="surec" className="section section-alt">
           <div className="container">
-            <header className="section-head">
+            <header className="section-head" data-reveal>
               <p className="eyebrow">{settings.processEyebrow}</p>
               <h2>{settings.processTitle}</h2>
               <p>{settings.processText}</p>
             </header>
 
-            <ol className="steps">
-              {processSteps.map((step, index) => (
+            <ol className="steps" data-reveal>
+              {processSteps.map((step) => (
                 <li key={step}>
-                  <span className="step-no">{String(index + 1).padStart(2, "0")}</span>
                   <p>{step}</p>
                 </li>
               ))}
@@ -271,62 +237,47 @@ export default function Home() {
         </section>
 
         {/* GALERİ */}
-        <section id="galeri" className="section section-alt">
+        <section id="galeri" className="section">
           <div className="container">
-            <header className="section-head section-head--row">
+            <header className="section-head section-head--row" data-reveal>
               <div>
                 <p className="eyebrow">{settings.galleryEyebrow}</p>
                 <h2>{settings.galleryTitle}</h2>
               </div>
               <p>{settings.galleryText}</p>
             </header>
-
-            <div className="gallery-grid">
-              {gallery.map((item, index) => {
-                const caption = String(item.title || "").trim();
-                return (
-                  <figure className="gallery-item" key={item.id || item.imageUrl}>
-                    <img src={item.imageUrl} alt={caption || `AKC Oto Kılıf uygulama ${index + 1}`} loading="lazy" />
-                    {caption.length > 2 ? (
-                      <figcaption>
-                        {item.tag ? <span>{item.tag}</span> : null}
-                        {caption}
-                      </figcaption>
-                    ) : null}
-                  </figure>
-                );
-              })}
-            </div>
+            <GalleryLightbox items={gallery} />
           </div>
         </section>
 
         {/* GÜVENCE */}
-        <section id="kurumsal" className="section section-dark">
+        <section id="kurumsal" className="section section-leather">
           <div className="container assurance">
-            <div className="assurance-copy">
+            <div className="assurance-copy" data-reveal>
               <p className="eyebrow eyebrow--light">{settings.corporateEyebrow}</p>
               <h2>{settings.corporateTitle}</h2>
               <p>{settings.corporateText}</p>
-              <a className="btn btn-primary" href={contact.whatsappHref()} target="_blank" rel="noreferrer">
+              <a className="btn btn-light" href={contact.whatsappHref()} target="_blank" rel="noreferrer">
                 Araç bilgisi gönderin <Icon name="arrow" size={18} />
               </a>
             </div>
-            <div className="assurance-grid">
-              {PROMISES.map((item, index) => (
-                <article key={item.title}>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                </article>
+            <dl className="assurance-list" data-reveal>
+              {PROMISES.map((item) => (
+                <div key={item.title}>
+                  <dt>{item.title}</dt>
+                  <dd>{item.text}</dd>
+                </div>
               ))}
-            </div>
+            </dl>
           </div>
         </section>
+
+        <Reviews settings={settings} />
 
         {/* SSS */}
         <section id="sss" className="section">
           <div className="container faq-layout">
-            <header className="section-head">
+            <header className="section-head" data-reveal>
               <p className="eyebrow">{settings.faqEyebrow}</p>
               <h2>{settings.faqTitle}</h2>
               <p>{settings.faqText}</p>
@@ -335,7 +286,7 @@ export default function Home() {
               </a>
             </header>
 
-            <div className="faq-list">
+            <div className="faq-list" data-reveal>
               {faqs.map((item) => (
                 <details key={item.q}>
                   <summary>
@@ -382,15 +333,6 @@ export default function Home() {
                   </div>
                 </li>
                 <li>
-                  <Icon name="pin" size={20} />
-                  <div>
-                    <span>Adres</span>
-                    <a href={contact.mapsUrl} target="_blank" rel="noreferrer">
-                      {contact.address}
-                    </a>
-                  </div>
-                </li>
-                <li>
                   <Icon name="clock" size={20} />
                   <div>
                     <span>Çalışma saatleri</span>
@@ -398,84 +340,30 @@ export default function Home() {
                   </div>
                 </li>
               </ul>
+
+              <div className="map-card">
+                <iframe
+                  title={`${settings.businessName} konumu (Google Haritalar)`}
+                  src={contact.mapEmbedUrl}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+                <div className="map-card-foot">
+                  <p>
+                    <Icon name="pin" size={18} />
+                    {contact.address}
+                  </p>
+                  <a className="btn btn-outline btn-sm" href={contact.directionsUrl} target="_blank" rel="noreferrer">
+                    <Icon name="route" size={16} /> Yol tarifi
+                  </a>
+                </div>
+              </div>
             </div>
 
-            <form className="card form" onSubmit={handleSubmit} noValidate>
-              <h3>Teklif formu</h3>
-              <div className="form-grid">
-                <label className="field">
-                  <span>Ad Soyad *</span>
-                  <input
-                    value={form.name}
-                    onChange={(event) => updateField("name", event.target.value)}
-                    autoComplete="name"
-                    required
-                  />
-                </label>
-                <label className="field">
-                  <span>Telefon *</span>
-                  <input
-                    type="tel"
-                    value={form.phone}
-                    onChange={(event) => updateField("phone", event.target.value)}
-                    placeholder="05xx xxx xx xx"
-                    autoComplete="tel"
-                    required
-                  />
-                </label>
-                <label className="field">
-                  <span>E-posta</span>
-                  <input
-                    type="email"
-                    value={form.email}
-                    onChange={(event) => updateField("email", event.target.value)}
-                    autoComplete="email"
-                  />
-                </label>
-                <label className="field">
-                  <span>Araç</span>
-                  <input
-                    value={form.vehicle}
-                    onChange={(event) => updateField("vehicle", event.target.value)}
-                    placeholder="Marka / model / yıl"
-                  />
-                </label>
-                <label className="field field--full">
-                  <span>Mesajınız *</span>
-                  <textarea
-                    rows={4}
-                    value={form.message}
-                    onChange={(event) => updateField("message", event.target.value)}
-                    placeholder="İstediğiniz malzeme, renk veya uygulama detayı"
-                    required
-                  />
-                </label>
-              </div>
-
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={form.privacyConsent}
-                  onChange={(event) => updateField("privacyConsent", event.target.checked)}
-                />
-                <span>
-                  <Link href="/kvkk" target="_blank">
-                    KVKK Aydınlatma Metni
-                  </Link>{" "}
-                  kapsamında bilgilerimin teklif talebim için işlenmesini kabul ediyorum.
-                </span>
-              </label>
-
-              <button className="btn btn-primary btn-block" type="submit" disabled={status.state === "sending"}>
-                {status.state === "sending" ? "Gönderiliyor…" : "Teklif talebi gönder"}
-              </button>
-
-              {status.message ? (
-                <p className={`form-status form-status--${status.state}`} role="status">
-                  {status.message}
-                </p>
-              ) : null}
-            </form>
+            <div className="card">
+              <LeadForm form={form} setForm={setForm} />
+            </div>
           </div>
         </section>
       </main>

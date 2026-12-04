@@ -5,8 +5,8 @@ export default function manifest() {
     description: "Araca özel oto kılıf, döşeme ve profesyonel montaj.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0b1626",
-    theme_color: "#0b1626",
+    background_color: "#14110f",
+    theme_color: "#14110f",
     lang: "tr",
     icons: [
       {

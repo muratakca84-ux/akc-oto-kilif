@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { buildThemePalette, defaultThemeState, resolveTheme } from "@/lib/theme";
+import { buildThemePalette, defaultThemeState, resolveTheme, themeScheme } from "@/lib/theme";
 
 export function applyTheme(theme) {
   const root = document.documentElement;
@@ -11,6 +11,7 @@ export function applyTheme(theme) {
     root.style.setProperty(key, value);
   });
   root.dataset.theme = theme.themePreset || "classic";
+  root.dataset.scheme = themeScheme(theme);
 }
 
 /** Panelden seçilen temayı canlı siteye uygular (yönetim paneli kendi sabit temasını kullanır). */

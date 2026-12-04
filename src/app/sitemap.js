@@ -1,8 +1,12 @@
+import { listPublicProducts } from "@/lib/products";
 import { absoluteUrl, SERVICE_PAGES, SITE_URL } from "@/lib/seo";
 
-const CONTENT_LAST_MODIFIED = "2026-07-19";
+// Ürün listesi değiştikçe site haritası da saatlik tazelenir.
+export const revalidate = 3600;
 
-export default function sitemap() {
+const CONTENT_LAST_MODIFIED = "2026-12-05";
+
+export default async function sitemap() {
   const corePages = [
     {
       url: SITE_URL,
@@ -40,5 +44,15 @@ export default function sitemap() {
     images: [absoluteUrl(service.image)],
   }));
 
-  return [...corePages.slice(0, 2), ...servicePages, ...corePages.slice(2)];
+  const products = await listPublicProducts().catch(() => []);
+  const productPages = products
+    .filter((product) => product.id)
+    .map((product) => ({
+      url: absoluteUrl(`/urunler/${encodeURIComponent(product.id)}`),
+      changeFrequency: "weekly",
+      priority: 0.7,
+      ...(/^https:\/\//.test(product.imageUrl || "") ? { images: [product.imageUrl] } : {}),
+    }));
+
+  return [...corePages.slice(0, 2), ...servicePages, ...productPages, ...corePages.slice(2)];
 }

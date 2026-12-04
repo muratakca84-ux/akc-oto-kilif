@@ -21,6 +21,8 @@ export const SITE_FALLBACK = {
     "https://www.google.com/maps/search/?api=1&query=AKC+Oto+K%C4%B1l%C4%B1f+Karatay+Konya",
 
   brandLogoUrl: "/images/akc-logo-square.png",
+  // Haritada aranacak ifade (boşsa adres kullanılır). API anahtarı gerektirmeyen gömme kullanılır.
+  mapQuery: "AKC Oto Kılıf, Fetih Cd. No:145, Karatay, Konya",
   heroImageUrl: "/images/hero-premium-seat-covers.jpg",
   showcaseImageUrl: "/images/suv-seat-cover-installation.jpg",
 
@@ -47,6 +49,56 @@ export const SITE_FALLBACK = {
   corporateTitle: "Koltuk yapısına ve güvenlik donanımına uygun işçilik.",
   corporateText:
     "Koltuk formu, dikiş hatları ve yan hava yastığı bölgeleri uygulama öncesinde kontrol edilir. Malzeme ve tasarım netleştikten sonra üretim ve montaj planlı şekilde tamamlanır.",
+
+  // Malzeme ve renk seçenekleri (ileride panelden yönetilebilir: fabricOptions / colorCombos dizileri).
+  fabricsEyebrow: "Malzeme ve renk",
+  fabricsTitle: "Malzemenizi ve renginizi seçin.",
+  fabricsText:
+    "Kılıfı aracınızın kullanımına göre seçiyoruz. Bir malzeme ve renk kombinasyonu seçin; teklif formuna sizin için ekleyelim.",
+  fabricsNote: "Renkler ekranda temsilidir; gerçek numuneleri atölyede görebilirsiniz.",
+  fabricOptions: [
+    {
+      id: "deri-gorunumlu",
+      name: "Deri görünümlü",
+      texture: "leather",
+      text: "Silinerek temizlenen, sıvıya dayanıklı yüzey. Aile ve günlük kullanım araçlarında en çok tercih edilen seçenek.",
+      traits: ["Kolay temizlik", "Sıvıya dayanıklı", "Kanal dikiş seçeneği"],
+    },
+    {
+      id: "kumas-deri",
+      name: "Kumaş + deri kombin",
+      texture: "fabric",
+      text: "Orta bölgede nefes alan kumaş, yanaklarda dayanıklı deri görünümlü malzeme. Yazın terletmez, kışın soğuk yapmaz.",
+      traits: ["Nefes alır", "Dört mevsim konfor", "Dayanıklı yanaklar"],
+    },
+    {
+      id: "suet-dokulu",
+      name: "Süet dokulu",
+      texture: "suede",
+      text: "Mat, kadifemsi yüzey. Tutuşu iyidir ve iç mekâna sıcak, ağırbaşlı bir görünüm katar.",
+      traits: ["Mat yüzey", "Kaymaz tutuş", "Sıcak görünüm"],
+    },
+    {
+      id: "filo-kumasi",
+      name: "Dayanıklı filo kumaşı",
+      texture: "fabric",
+      text: "Taksi, servis ve ticari araçlarda yoğun kullanıma dayanıklı, kolay bakımlı kumaş.",
+      traits: ["Yoğun kullanım", "Kolay bakım", "Filo için tutarlı görünüm"],
+    },
+  ],
+  colorCombos: [
+    { id: "siyah-konyak", name: "Siyah + konyak", body: "#171412", insert: "#a5602e", stitch: "#d39a62" },
+    { id: "tam-siyah", name: "Tam siyah, mavi dikiş", body: "#151515", insert: "#232323", stitch: "#3d8fe0" },
+    { id: "siyah-gri", name: "Siyah + gri", body: "#1a1a1a", insert: "#6f6e6b", stitch: "#a9a7a2" },
+    { id: "kahve-bej", name: "Kahve + bej", body: "#4f3524", insert: "#c9b293", stitch: "#efe3d0" },
+    { id: "siyah-bordo", name: "Siyah + bordo", body: "#171414", insert: "#6b1f25", stitch: "#c0575c" },
+  ],
+
+  // Müşteri yorumları: Firestore "reviews" koleksiyonunda isPublished=true kayıtlar gösterilir.
+  // Kayıt yoksa ve googleReviewsUrl boşsa bölüm gizlenir. Uydurma yorum eklenmez.
+  reviewsEyebrow: "Müşteri yorumları",
+  reviewsTitle: "Aracını bize emanet edenler anlatıyor.",
+  googleReviewsUrl: "",
 
   faqEyebrow: "Sık sorulan sorular",
   faqTitle: "Karar vermeden önce merak edilenler.",
@@ -153,6 +205,11 @@ export function getContact(settings = SITE_FALLBACK) {
   const whatsappNumber = isPlaceholderNumber(rawWhatsapp) ? phoneDigits : rawWhatsapp;
 
   const email = settings.email || SITE_FALLBACK.email;
+  const address = settings.address || SITE_FALLBACK.address;
+  // Adres panelden değiştirildiyse harita da yeni adresi arasın.
+  const customMapQuery = settings.mapQuery && settings.mapQuery !== SITE_FALLBACK.mapQuery ? settings.mapQuery : "";
+  const mapQuery =
+    customMapQuery || (address === SITE_FALLBACK.address ? SITE_FALLBACK.mapQuery : `${settings.businessName || SITE_FALLBACK.businessName}, ${address}`);
 
   return {
     phoneDisplay,
@@ -162,9 +219,16 @@ export function getContact(settings = SITE_FALLBACK) {
       `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`,
     email,
     emailHref: `mailto:${email}`,
-    address: settings.address || SITE_FALLBACK.address,
+    address,
     workingHours: settings.workingHours || SITE_FALLBACK.workingHours,
     mapsUrl: settings.googleMapsUrl || SITE_FALLBACK.googleMapsUrl,
+    mapEmbedUrl: `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed&hl=tr`,
+    directionsUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}`,
     instagram: settings.instagram || "",
   };
+}
+
+/** Büyük logo dosyası yerine küçük kopyasını kullanır (header/footer 44px gösterir). */
+export function logoSrc(url) {
+  return !url || url === "/images/akc-logo-square.png" ? "/images/akc-logo-160.png" : url;
 }

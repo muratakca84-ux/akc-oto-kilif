@@ -119,7 +119,14 @@ export default async function ServicePage({ params }) {
               </div>
             </div>
             <div className="page-hero-media">
-              <Image src={service.image} alt={`${service.title} örnek uygulama`} width={1200} height={900} priority />
+              <Image
+                src={service.image}
+                alt={`${service.title} örnek uygulama`}
+                width={1200}
+                height={900}
+                priority
+                sizes="(max-width: 900px) 100vw, 46vw"
+              />
             </div>
           </div>
         </section>
@@ -153,9 +160,8 @@ export default async function ServicePage({ params }) {
               <h2>Bilgiden montaja dört adım.</h2>
             </header>
             <ol className="steps">
-              {STEPS.map(([title, text], index) => (
+              {STEPS.map(([title, text]) => (
                 <li key={title}>
-                  <span className="step-no">{String(index + 1).padStart(2, "0")}</span>
                   <h3>{title}</h3>
                   <p>{text}</p>
                 </li>
@@ -164,7 +170,7 @@ export default async function ServicePage({ params }) {
           </div>
         </section>
 
-        <section className="section section-dark">
+        <section className="section section-leather">
           <div className="container cta-band">
             <div>
               <p className="eyebrow eyebrow--light">Konya · Karatay</p>
@@ -174,7 +180,7 @@ export default async function ServicePage({ params }) {
                 seçenekleri öğrenebilirsiniz.
               </p>
             </div>
-            <a className="btn btn-primary btn-lg" href={whatsappUrl} target="_blank" rel="noreferrer">
+            <a className="btn btn-light btn-lg" href={whatsappUrl} target="_blank" rel="noreferrer">
               Araç bilgisi gönderin <Icon name="arrow" size={18} />
             </a>
           </div>

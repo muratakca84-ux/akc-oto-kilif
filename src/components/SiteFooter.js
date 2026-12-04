@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import Icon from "@/components/Icon";
-import { getContact } from "@/lib/site-config";
+import { getContact, logoSrc } from "@/lib/site-config";
 import { SERVICE_PAGES } from "@/lib/seo";
 import { useSiteSettings } from "@/lib/use-site-settings";
 
@@ -33,7 +33,7 @@ export default function SiteFooter() {
       <div className="container footer-grid">
         <div className="footer-brand">
           <Link className="brand brand--footer" href="/">
-            <img className="brand-logo" src={settings.brandLogoUrl} alt="" width={44} height={44} />
+            <img className="brand-logo" src={logoSrc(settings.brandLogoUrl)} alt="" width={44} height={44} loading="lazy" />
             <span className="brand-text">
               <strong>{settings.footerTitle || settings.businessName}</strong>
               <small>{settings.brandSubtitle}</small>
@@ -51,6 +51,7 @@ export default function SiteFooter() {
           <h3>Kurumsal</h3>
           <Link href="/">Ana Sayfa</Link>
           <Link href="/urunler">Ürünler</Link>
+          <Link href="/#malzeme">Malzeme ve Renk</Link>
           <Link href="/#surec">Çalışma Süreci</Link>
           <Link href="/#galeri">Uygulamalar</Link>
           <Link href="/#sss">Sık Sorulanlar</Link>
@@ -73,13 +74,17 @@ export default function SiteFooter() {
           <a href={contact.emailHref}>
             <Icon name="mail" size={16} /> {contact.email}
           </a>
-          <a href={contact.mapsUrl} target="_blank" rel="noreferrer">
+          <a href={contact.directionsUrl} target="_blank" rel="noreferrer">
             <Icon name="pin" size={16} /> {contact.address}
           </a>
           <span>
             <Icon name="clock" size={16} /> {contact.workingHours}
           </span>
         </div>
+      </div>
+
+      <div className="container footer-mark" aria-hidden="true">
+        {settings.businessName}
       </div>
 
       <div className="container footer-bottom">

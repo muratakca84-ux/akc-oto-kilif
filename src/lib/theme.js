@@ -1,12 +1,31 @@
-// Tema sürümü: yalnızca yeni panelden kaydedilmiş temalar canlı siteye uygulanır.
-// Eski (v1) panelden kalan özel renkler kurumsal varsayılanı bozmasın diye yok sayılır.
-export const THEME_VERSION = 2;
+// Tema sürümü: yalnızca güncel panelden kaydedilmiş temalar canlı siteye uygulanır.
+// v3 (2026-12): varsayılan tasarım "Lüks Deri"ye geçti. v2 ve öncesinde kaydedilmiş
+// temalar (kurumsal mavi vb.) yeni tasarımı ezmesin diye yok sayılır; panelden bir tema
+// yeniden kaydedildiğinde v3 olarak yazılır ve uygulanır.
+export const THEME_VERSION = 3;
 
 export const themePresets = [
   {
     id: "classic",
+    name: "Lüks Deri",
+    description: "Sıcak antrasit zemin, konyak deri vurgu; logodaki mavi yalnızca dikiş ve odak detayında.",
+    colors: {
+      themeBackground: "#14110f",
+      themeForeground: "#efe8de",
+      themeMuted: "#b3a797",
+      themeAccent: "#c8874a",
+      themeAccentSoft: "#2a1f16",
+      themeAccentDark: "#e2ae78",
+      themeSurface: "#1c1815",
+      themeLine: "rgba(239,232,222,0.10)",
+      themeLineStrong: "rgba(239,232,222,0.20)",
+      themeButtonText: "#160f09",
+    },
+  },
+  {
+    id: "corporate",
     name: "Kurumsal Mavi",
-    description: "Logo ile uyumlu açık zemin, lacivert metin ve AKC mavisi vurgu.",
+    description: "Logo ile uyumlu açık zemin, lacivert metin ve AKC mavisi vurgu (önceki tasarım).",
     colors: {
       themeBackground: "#f4f6f9",
       themeForeground: "#0b1626",
@@ -148,4 +167,10 @@ export function buildThemePalette(theme = defaultThemeState) {
     "--on-accent": t.themeButtonText,
     "color-scheme": isDarkColor(t.themeBackground) ? "dark" : "light",
   };
+}
+
+/** Zeminin koyu/açık olduğunu döner (durum renkleri ve sabit bölümler buna göre ayarlanır). */
+export function themeScheme(theme = defaultThemeState) {
+  const t = { ...defaultThemeState, ...theme };
+  return isDarkColor(t.themeBackground) ? "dark" : "light";
 }

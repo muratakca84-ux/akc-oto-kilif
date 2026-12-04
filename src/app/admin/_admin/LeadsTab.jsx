@@ -89,6 +89,20 @@ export default function LeadsTab({ leads, updateLeadStatus, removeLead }) {
                     </div>
                     {lead.vehicle ? <p className="adm-lead-vehicle">{lead.vehicle}</p> : null}
                     <p className="adm-lead-message">{lead.message || "Mesaj yok."}</p>
+                    {Array.isArray(lead.photoUrls) && lead.photoUrls.length ? (
+                      <ul className="adm-lead-photos" aria-label="Müşterinin gönderdiği fotoğraflar">
+                        {lead.photoUrls
+                          .filter((url) => typeof url === "string" && url.startsWith("https://"))
+                          .map((url, index) => (
+                            <li key={url}>
+                              <a href={url} target="_blank" rel="noreferrer" title="Fotoğrafı yeni sekmede aç">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={url} alt={`Talep fotoğrafı ${index + 1}`} loading="lazy" width={96} height={72} />
+                              </a>
+                            </li>
+                          ))}
+                      </ul>
+                    ) : null}
                     <div className="adm-lead-contact">
                       {lead.phone ? (
                         <>

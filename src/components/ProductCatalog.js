@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { collection, limit, onSnapshot, orderBy, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -129,20 +130,31 @@ export default function ProductCatalog({ externalProducts = [] }) {
         <div className="product-grid">
           {filtered.map((product, index) => {
             const price = getProductPricing(product);
+            const href = product.id ? `/urunler/${encodeURIComponent(product.id)}` : "";
             return (
-              <article className="product-card" key={product.id || product.title}>
+              <article className={`product-card ${href ? "has-link" : ""}`} key={product.id || product.title}>
                 <div className="product-media">
                   <img
                     src={product.imageUrl || FALLBACK_IMAGES[index % FALLBACK_IMAGES.length]}
                     alt={product.title || "Ürün görseli"}
                     loading="lazy"
+                    width={800}
+                    height={600}
                   />
                   {product.isFeatured ? <span className="product-flag">Öne çıkan</span> : null}
                   {product.source === "servishazir" && !product.inStock ? <span className="product-flag">Stok sorunuz</span> : null}
                 </div>
                 <div className="product-body">
                   <span className="product-category">{product.category || "Özel üretim"}</span>
-                  <h3>{product.title}</h3>
+                  <h3>
+                    {href ? (
+                      <Link className="product-link" href={href}>
+                        {product.title}
+                      </Link>
+                    ) : (
+                      product.title
+                    )}
+                  </h3>
                   {product.description ? <p>{product.description}</p> : null}
                   {product.material || product.brand ? (
                     <dl className="product-spec">
