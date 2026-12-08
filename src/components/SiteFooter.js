@@ -88,7 +88,11 @@ export default function SiteFooter() {
       </div>
 
       <div className="container footer-bottom">
-        <span>{settings.footerCopy || `© ${year} ${settings.businessName}. Tüm hakları saklıdır.`}</span>
+        <span>
+          {settings.footerCopy || `© ${year} ${settings.businessName}. Tüm hakları saklıdır.`}
+          {" · "}
+          <a href="https://yankaremedya.com.tr/web-tasarim" target="_blank" rel="noopener">Web tasarım: Yankare Medya</a>
+        </span>
         <nav aria-label="Yasal bağlantılar">
           <Link href="/kvkk">KVKK Aydınlatma Metni</Link>
           <Link href="/gizlilik">Gizlilik ve Çerez Politikası</Link>
