@@ -5,7 +5,34 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import FloatingContactButtons from "@/components/FloatingContactButtons";
 import Icon from "@/components/Icon";
-import { absoluteUrl, BUSINESS, safeJsonLd, SERVICE_PAGES } from "@/lib/seo";
+import FaqSection from "@/components/seo/FaqSection";
+import LinkGrid from "@/components/seo/LinkGrid";
+import { absoluteUrl, breadcrumbJsonLd, BUSINESS, BUSINESS_ID, faqJsonLd, safeJsonLd, SERVED_AREAS, SERVICE_PAGES } from "@/lib/seo";
+import { modelByKey } from "@/lib/seo-content/araclar";
+import { DISTRICTS } from "@/lib/seo-content/ilceler";
+import { getGuide } from "@/lib/seo-content/rehber-index";
+
+// Hizmet sayfalarından araç, ilçe ve rehber sayfalarına iç bağlantılar.
+const SERVICE_LINKS = {
+  "konya-oto-kilif": {
+    vehicles: ["fiat/egea", "renault/clio", "toyota/corolla"],
+    guides: ["araca-ozel-kilif-mi-hazir-kilif-mi", "koltuk-kilifi-fiyatlarini-ne-belirler"],
+    districts: true,
+  },
+  "araca-ozel-oto-kilif": {
+    vehicles: ["volkswagen/passat", "hyundai/tucson", "honda/civic"],
+    guides: ["araca-ozel-kilif-mi-hazir-kilif-mi", "airbagli-koltuga-kilif-takilir-mi", "deri-suni-deri-kumas-koltuk-kilifi-karsilastirma"],
+  },
+  "oto-koltuk-doseme": {
+    vehicles: ["fiat/linea", "opel/astra"],
+    guides: ["oto-koltuk-doseme-mi-kilif-mi", "koltuk-kilifi-temizligi-ve-bakimi"],
+    districts: true,
+  },
+  "ticari-arac-koltuk-kilifi": {
+    vehicles: ["fiat/doblo", "ford/transit", "ford/transit-courier", "volkswagen/caddy", "citroen/berlingo"],
+    guides: ["taksi-servis-araci-koltuk-kilifi-secimi"],
+  },
+};
 
 export const dynamicParams = false;
 
@@ -59,6 +86,23 @@ export default async function ServicePage({ params }) {
   const whatsappUrl = `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(`Merhaba AKC Oto Kılıf, ${service.title} hizmeti için teklif almak istiyorum.`)}`;
   const phoneHref = `tel:+${BUSINESS.phone.replace(/\D/g, "")}`;
   const related = SERVICE_PAGES.filter((item) => item.slug !== service.slug);
+  const links = SERVICE_LINKS[service.slug] || {};
+  const deeper = [
+    ...(links.vehicles || []).map(modelByKey).filter(Boolean).map((model) => ({
+      href: `/arac/${model.brand}/${model.slug}`,
+      title: `${model.fullName} koltuk kılıfı`,
+      text: model.description,
+    })),
+    ...(links.districts
+      ? DISTRICTS.map((district) => ({ href: `/konya/${district.slug}`, title: `${district.name} oto kılıf`, text: district.description }))
+      : []),
+    ...(links.guides || []).map(getGuide).filter(Boolean).map((guide) => ({
+      href: `/rehber/${guide.slug}`,
+      title: guide.title,
+      text: guide.excerpt,
+      cta: "Rehberi oku",
+    })),
+  ];
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -70,22 +114,19 @@ export default async function ServicePage({ params }) {
         description: service.description,
         url,
         image: absoluteUrl(service.image),
-        provider: { "@id": `${absoluteUrl()}#business` },
-        areaServed: { "@type": "City", name: "Konya" },
+        provider: { "@id": BUSINESS_ID },
+        areaServed: SERVED_AREAS.map((name) => ({ "@type": name === "Konya" ? "City" : "AdministrativeArea", name })),
         availableChannel: {
           "@type": "ServiceChannel",
           servicePhone: BUSINESS.phone,
           serviceUrl: url,
         },
       },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Ana Sayfa", item: absoluteUrl() },
-          { "@type": "ListItem", position: 2, name: "Hizmetler", item: absoluteUrl("/#hizmetler") },
-          { "@type": "ListItem", position: 3, name: service.title, item: url },
-        ],
-      },
+      breadcrumbJsonLd([
+        { name: "Ana Sayfa", path: "/" },
+        { name: service.title, path: `/hizmetler/${service.slug}` },
+      ]),
+      ...(service.faqs?.length ? [faqJsonLd(service.faqs, url)] : []),
     ],
   };
 
@@ -101,8 +142,6 @@ export default async function ServicePage({ params }) {
             <div>
               <nav className="breadcrumb" aria-label="İçerik yolu">
                 <Link href="/">Ana Sayfa</Link>
-                <Icon name="chevron" size={14} />
-                <Link href="/#hizmetler">Hizmetler</Link>
                 <Icon name="chevron" size={14} />
                 <span>{service.title}</span>
               </nav>
@@ -141,6 +180,10 @@ export default async function ServicePage({ params }) {
                 kullanım yoğunluğu ve bakım ihtiyacına göre seçilir. Montajda koltuk formunun korunması ve temiz bitiş
                 hedeflenir.
               </p>
+              <p>
+                Aracınıza özel notlar için <Link href="/araclar">marka ve modele göre koltuk kılıfı</Link> sayfalarına,
+                karar vermeden önce merak edilenler için <Link href="/rehber">oto koltuk kılıfı rehberine</Link> göz atın.
+              </p>
             </div>
             <ul className="check-list check-list--boxed">
               {service.benefits.map((benefit) => (
@@ -169,6 +212,15 @@ export default async function ServicePage({ params }) {
             </ol>
           </div>
         </section>
+
+        <FaqSection title={`${service.title} hakkında sık sorulanlar`} faqs={service.faqs || []} />
+
+        <LinkGrid
+          eyebrow="Araçlar, bölgeler ve rehber"
+          title="Aracınıza ve bölgenize göre devam edin"
+          items={deeper}
+          alt
+        />
 
         <section className="section section-leather">
           <div className="container cta-band">

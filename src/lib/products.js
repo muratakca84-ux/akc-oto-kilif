@@ -24,7 +24,7 @@ function decodeValue(value) {
   return null;
 }
 
-function decodeFields(fields = {}) {
+export function decodeFields(fields = {}) {
   return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, decodeValue(value)]));
 }
 

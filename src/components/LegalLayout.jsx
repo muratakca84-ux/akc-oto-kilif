@@ -2,11 +2,23 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Icon from "@/components/Icon";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd } from "@/lib/seo";
 
-export default function LegalLayout({ eyebrow, title, updated, children }) {
+export default function LegalLayout({ eyebrow, title, updated, path, children }) {
   return (
     <>
       <SiteHeader />
+      {path ? (
+        <JsonLd
+          graph={[
+            breadcrumbJsonLd([
+              { name: "Ana Sayfa", path: "/" },
+              { name: title, path },
+            ]),
+          ]}
+        />
+      ) : null}
       <main>
         <section className="page-hero">
           <div className="container container--narrow">

@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  images: {
+    // Panelden yüklenen hero/vitrin görselleri Firebase Storage'da.
+    remotePatterns: [{ protocol: "https", hostname: "firebasestorage.googleapis.com", pathname: "/v0/b/**" }],
+  },
   async rewrites() {
     return [
       // Firebase Auth yardımcısını kendi alan adımızdan sun (Google girişi yönlendirme akışı için).

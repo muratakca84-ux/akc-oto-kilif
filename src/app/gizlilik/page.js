@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalLayout eyebrow="Yasal bilgilendirme" title="Gizlilik ve Çerez Politikası" updated="19 Temmuz 2026">
+    <LegalLayout path="/gizlilik" eyebrow="Yasal bilgilendirme" title="Gizlilik ve Çerez Politikası" updated="19 Temmuz 2026">
         <h2>Toplanan bilgiler</h2>
         <p>
           Teklif formunda paylaştığınız ad, telefon, e-posta, araç ve mesaj bilgileri

@@ -4,6 +4,8 @@ import SiteFooter from "@/components/SiteFooter";
 import ProductCatalog from "@/components/ProductCatalog";
 import FloatingContactButtons from "@/components/FloatingContactButtons";
 import Icon from "@/components/Icon";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd } from "@/lib/seo";
 import { getServisHazirProducts } from "@/lib/servishazir";
 
 // Servis Hazır ürünleri 5 dakikada bir tazelenir.
@@ -15,6 +17,14 @@ export default async function ProductsPage() {
     <>
       <SiteHeader />
       <FloatingContactButtons />
+      <JsonLd
+        graph={[
+          breadcrumbJsonLd([
+            { name: "Ana Sayfa", path: "/" },
+            { name: "Ürünler", path: "/urunler" },
+          ]),
+        ]}
+      />
 
       <main>
         <section className="page-hero">
@@ -27,7 +37,8 @@ export default async function ProductsPage() {
             <h1>Oto kılıf ve döşeme ürünleri</h1>
             <p className="lead">
               Araç tipinize uygun kılıf ve döşeme seçeneklerini inceleyin. Fiyatı belirtilmeyen ürünlerde
-              aracınızın marka, model ve yıl bilgisiyle net fiyat veriyoruz.
+              aracınızın marka, model ve yıl bilgisiyle net fiyat veriyoruz. Aracınıza özel notlar için{" "}
+              <Link href="/araclar">marka ve modele göre koltuk kılıfı</Link> sayfalarına bakabilirsiniz.
             </p>
           </div>
         </section>

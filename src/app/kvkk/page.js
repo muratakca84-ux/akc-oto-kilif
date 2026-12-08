@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function KvkkPage() {
   return (
-    <LegalLayout eyebrow="6698 sayılı Kanun" title="KVKK Aydınlatma Metni" updated="19 Temmuz 2026">
+    <LegalLayout path="/kvkk" eyebrow="6698 sayılı Kanun" title="KVKK Aydınlatma Metni" updated="19 Temmuz 2026">
         <h2>Veri sorumlusu ve amaç</h2>
         <p>
           AKC Oto Kılıf, iletişim ve teklif talepleriniz kapsamında paylaştığınız

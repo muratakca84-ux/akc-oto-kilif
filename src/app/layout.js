@@ -8,6 +8,7 @@ import ThemeProvider from "@/components/ThemeProvider";
 import RevealOnScroll from "@/components/RevealOnScroll";
 import ControlGate from "@/components/dromocob-control/control-gate";
 import { SITE_URL } from "@/lib/seo";
+import { getSiteSettingsServer } from "@/lib/site-settings-server";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
@@ -23,45 +24,24 @@ const fraunces = Fraunces({
   variable: "--font-fraunces",
 });
 
-export const metadata = {
+const BASE_METADATA = {
   metadataBase: new URL(SITE_URL),
 
   title: {
-    default: "AKC Oto Kılıf | Aracınıza Özel Oto Kılıf ve Döşeme",
+    default: "Konya Oto Kılıf | Araca Özel Koltuk Kılıfı ve Döşeme – AKC",
     template: "%s | AKC Oto Kılıf",
   },
 
   description:
-    "Konya AKC Oto Kılıf; araca özel oto kılıf, koltuk döşeme, direksiyon kaplama ve profesyonel montaj hizmetleri sunar.",
-
-  alternates: {
-    canonical: "/",
-  },
+    "Konya Karatay'da araca özel oto koltuk kılıfı, koltuk döşeme ve atölyede montaj. Binek, SUV, taksi ve ticari araçlar için WhatsApp'tan hızlı teklif alın.",
 
   category: "automotive",
 
-  verification: {
-    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
-  },
-
-  keywords: [
-    "AKC Oto Kılıf",
-    "oto kılıf",
-    "araç koltuk kılıfı",
-    "özel dikim oto kılıf",
-    "oto döşeme",
-    "Konya oto kılıf",
-    "profesyonel oto kılıf",
-    "araç iç döşeme",
-    "deri oto kılıf",
-    "oto koltuk döşeme",
-  ],
 
   openGraph: {
-    title: "AKC Oto Kılıf | Aracınıza Özel Oto Kılıf",
+    title: "Konya Oto Kılıf | Araca Özel Koltuk Kılıfı – AKC Oto Kılıf",
     description:
-      "Ölçülü dikim, premium görünüm ve profesyonel montaj ile aracınıza özel oto kılıf çözümleri.",
-    url: SITE_URL,
+      "Konya Karatay'da araca özel oto koltuk kılıfı, koltuk döşeme ve atölyede profesyonel montaj.",
     siteName: "AKC Oto Kılıf",
     locale: "tr_TR",
     type: "website",
@@ -69,9 +49,8 @@ export const metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "AKC Oto Kılıf | Aracınıza Özel Oto Kılıf",
-    description:
-      "Araca özel oto kılıf, döşeme ve profesyonel montaj çözümleri.",
+    title: "Konya Oto Kılıf | Araca Özel Koltuk Kılıfı – AKC Oto Kılıf",
+    description: "Konya Karatay'da araca özel oto koltuk kılıfı, koltuk döşeme ve profesyonel montaj.",
   },
 
   robots: {
@@ -94,6 +73,27 @@ export const metadata = {
 
   manifest: "/manifest.webmanifest",
 };
+
+/**
+ * Search Console HTML etiketi doğrulaması: önce App Hosting env
+ * NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION, yoksa admin › Analitik'teki "Search Console doğrulama kodu"
+ * (settings/site.googleSiteVerification). Etiket sunucu HTML'inde olur; Google JS çalıştırmadan görür.
+ */
+function verificationCode(value) {
+  const text = String(value || "").trim();
+  // Tüm meta etiketi yapıştırıldıysa yalnız content değerini al.
+  const match = text.match(/content=["']([^"']+)["']/i);
+  return (match ? match[1] : text).trim();
+}
+
+export async function generateMetadata() {
+  let google = verificationCode(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION);
+  if (!google) {
+    const { raw } = await getSiteSettingsServer();
+    google = verificationCode(raw?.googleSiteVerification);
+  }
+  return google ? { ...BASE_METADATA, verification: { google } } : BASE_METADATA;
+}
 
 export const viewport = {
   width: "device-width",

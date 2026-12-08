@@ -12,7 +12,7 @@ import { useSiteSettings } from "@/lib/use-site-settings";
 const NAV = [
   ["/#hizmetler", "Hizmetler"],
   ["/urunler", "Ürünler"],
-  ["/#malzeme", "Malzeme"],
+  ["/araclar", "Araçlar"],
   ["/#galeri", "Uygulamalar"],
   ["/#sss", "SSS"],
   ["/#iletisim", "İletişim"],

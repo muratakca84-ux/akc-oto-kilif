@@ -6,6 +6,7 @@ import Link from "next/link";
 import Icon from "@/components/Icon";
 import { getContact, logoSrc } from "@/lib/site-config";
 import { SERVICE_PAGES } from "@/lib/seo";
+import { NAV_BRANDS, NAV_DISTRICTS, NAV_GUIDES } from "@/lib/seo-content/nav";
 import { useSiteSettings } from "@/lib/use-site-settings";
 
 export default function SiteFooter() {
@@ -80,6 +81,38 @@ export default function SiteFooter() {
           <span>
             <Icon name="clock" size={16} /> {contact.workingHours}
           </span>
+        </div>
+      </div>
+
+      <div className="container footer-grid footer-grid--links">
+        <div className="footer-col">
+          <h3>Araç markaları</h3>
+          {NAV_BRANDS.slice(0, 7).map((brand) => (
+            <Link key={brand.slug} href={`/arac/${brand.slug}`}>
+              {brand.name} koltuk kılıfı
+            </Link>
+          ))}
+          <Link href="/araclar">Tüm marka ve modeller</Link>
+        </div>
+
+        <div className="footer-col">
+          <h3>Konya bölgeleri</h3>
+          {NAV_DISTRICTS.map((district) => (
+            <Link key={district.slug} href={`/konya/${district.slug}`}>
+              {district.name} oto kılıf
+            </Link>
+          ))}
+          <Link href="/konya">Tüm Konya bölgeleri</Link>
+        </div>
+
+        <div className="footer-col">
+          <h3>Rehber</h3>
+          {NAV_GUIDES.slice(0, 5).map((guide) => (
+            <Link key={guide.slug} href={`/rehber/${guide.slug}`}>
+              {guide.title}
+            </Link>
+          ))}
+          <Link href="/rehber">Tüm rehber yazıları</Link>
         </div>
       </div>
 

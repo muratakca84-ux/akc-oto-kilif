@@ -6,7 +6,8 @@ import FloatingContactButtons from "@/components/FloatingContactButtons";
 import ProductDetail from "@/components/ProductDetail";
 import { getProductPricing } from "@/lib/pricing";
 import { getProductById } from "@/lib/products";
-import { absoluteUrl, safeJsonLd } from "@/lib/seo";
+import LinkGrid from "@/components/seo/LinkGrid";
+import { absoluteUrl, isThinProduct, safeJsonLd } from "@/lib/seo";
 
 // Firestore ve Servis Hazır ürünleri 5 dakikada bir tazelenir.
 export const revalidate = 300;
@@ -46,6 +47,7 @@ export async function generateMetadata({ params }) {
     title: { absolute: `${product.title} | AKC Oto Kılıf` },
     description,
     alternates: { canonical: path },
+    ...(isThinProduct(product) ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${product.title} | AKC Oto Kılıf`,
       description,
@@ -135,6 +137,27 @@ export default async function ProductPage({ params }) {
       ) : null}
       <main>
         <ProductDetail productId={productId} initialProduct={result.product || null} />
+        <LinkGrid
+          eyebrow="Montaj ve hizmetler"
+          title="Ürünü aracınıza uyguluyoruz"
+          items={[
+            {
+              href: "/hizmetler/araca-ozel-oto-kilif",
+              title: "Araca özel oto kılıf",
+              text: "Model uyumlu ölçü, malzeme seçimi ve Karatay'daki atölyede montaj.",
+            },
+            {
+              href: "/hizmetler/ticari-arac-koltuk-kilifi",
+              title: "Ticari araç koltuk kılıfı",
+              text: "Taksi, servis ve filo araçları için dayanıklı malzemeler.",
+            },
+            {
+              href: "/araclar",
+              title: "Aracınızın sayfasını bulun",
+              text: "Marka ve modele göre koltuk yapısı notları ve sık sorulanlar.",
+            },
+          ]}
+        />
       </main>
       <SiteFooter />
     </>

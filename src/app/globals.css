@@ -608,9 +608,9 @@ button {
   background: linear-gradient(90deg, #0f0d0b 0%, rgba(15, 13, 11, 0.86) 22%, rgba(15, 13, 11, 0.25) 55%, rgba(15, 13, 11, 0) 75%);
 }
 
+/* Yalnız ölçek: görsel ilk karede görünür kalsın (LCP gecikmesin). */
 @keyframes hero-settle {
   from {
-    opacity: 0;
     transform: scale(1.06);
   }
 }
@@ -632,6 +632,13 @@ button {
   color: #d9b48c;
   font-size: 15px;
   font-weight: 500;
+}
+
+.hero h1 .hero-place {
+  display: block;
+  font-family: var(--font-body);
+  line-height: 1.4;
+  letter-spacing: 0;
 }
 
 .hero h1 {
@@ -3261,5 +3268,120 @@ button {
   .reveal-ready [data-reveal]:not(.is-in) {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* ---------- SEO içerik sayfaları (araç, ilçe, rehber) ---------- */
+
+.list-title {
+  margin-bottom: 16px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.brand-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.brand-card {
+  padding: 28px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.brand-card h2 {
+  margin-bottom: 14px;
+  font-size: 24px;
+}
+
+.brand-card h2 a:hover,
+.brand-card li a:hover {
+  color: var(--accent);
+}
+
+.brand-card ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brand-card li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 15.5px;
+}
+
+.toc {
+  margin-bottom: 40px;
+  padding: 24px 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.toc strong {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+
+.toc ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 15.5px;
+}
+
+.toc a:hover {
+  color: var(--accent);
+}
+
+.guide-body section {
+  scroll-margin-top: calc(var(--nav-h, 72px) + 24px);
+}
+
+.prose ul {
+  margin: 14px 0 0;
+  padding-left: 22px;
+}
+
+.prose ul.check-list {
+  padding-left: 0;
+}
+
+.prose li + li {
+  margin-top: 6px;
+}
+
+.prose .muted {
+  margin-top: 32px;
+  color: var(--muted);
+  font-size: 15.5px;
+}
+
+.footer-grid--links {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: 0 48px;
+  font-size: 14.5px;
+}
+
+@media (max-width: 980px) {
+  .footer-grid--links {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .footer-grid--links {
+    grid-template-columns: 1fr;
   }
 }
