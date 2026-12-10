@@ -14,6 +14,8 @@ function validList(value, fallback, keys) {
 function SeatPreview({ combo, texture }) {
   const uid = useId().replace(/:/g, "");
   const pattern = `tex-${uid}`;
+  const backMask = `stitch-back-${uid}`;
+  const seatMask = `stitch-seat-${uid}`;
   const showChannels = texture === "leather";
   const overlay =
     texture === "fabric" ? `url(#${pattern})` : texture === "suede" ? "rgba(255,255,255,0.05)" : "transparent";
@@ -24,6 +26,13 @@ function SeatPreview({ combo, texture }) {
         <pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse">
           <path d="M0 6 6 0M-1 1 1-1M5 7 7 5" stroke="rgba(255,255,255,0.10)" strokeWidth="1" />
         </pattern>
+        {/* Dikiş çizimi: maske yolu stroke-dashoffset ile ilerler (globals.css .stitch-draw); kesik dikiş aynen kalır. */}
+        <mask id={backMask} maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="400">
+          <path className="stitch-draw" d="M112 112h96l6.5 152H105.5Z" pathLength="1" fill="none" stroke="#fff" strokeWidth="6" />
+        </mask>
+        <mask id={seatMask} maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="400">
+          <path className="stitch-draw" d="M100 282h120l9 88H91Z" pathLength="1" fill="none" stroke="#fff" strokeWidth="6" />
+        </mask>
       </defs>
 
       {/* Başlık */}
@@ -49,6 +58,7 @@ function SeatPreview({ combo, texture }) {
         strokeWidth="1.6"
         strokeDasharray="5 4"
         className="seat-stitch"
+        mask={`url(#${backMask})`}
       />
 
       {/* Oturak */}
@@ -62,6 +72,7 @@ function SeatPreview({ combo, texture }) {
         strokeWidth="1.6"
         strokeDasharray="5 4"
         className="seat-stitch"
+        mask={`url(#${seatMask})`}
       />
     </svg>
   );

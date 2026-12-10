@@ -170,7 +170,7 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
 
         <section className="facts-band" aria-label="Öne çıkanlar">
           <div className="container">
-            <ul className="facts">
+            <ul className="facts" data-reveal="stagger">
               {KEY_FACTS.map((item) => (
                 <li key={item.title}>
                   <strong>{item.title}</strong>
@@ -195,7 +195,7 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
               <p>{settings.servicesText}</p>
             </header>
 
-            <ul className="service-list" data-reveal>
+            <ul className="service-list" data-reveal="stagger">
               {SERVICE_PAGES.map((service) => (
                 <li key={service.slug}>
                   <Link className="service-row" href={`/hizmetler/${service.slug}`}>
@@ -221,7 +221,7 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
               <p className="eyebrow">Aracınıza göre</p>
               <h2 id="hub-title">Aracınız, ilçeniz, sorunuz.</h2>
             </header>
-            <div className="related-grid" data-reveal>
+            <div className="related-grid" data-reveal="stagger">
               {HUBS.map((item) => (
                 <Link key={item.href} className="related-card" href={item.href}>
                   <strong>{item.title}</strong>
@@ -287,7 +287,7 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
               <p>{settings.processText}</p>
             </header>
 
-            <ol className="steps" data-reveal>
+            <ol className="steps" data-reveal="stagger">
               {processSteps.map((step) => (
                 <li key={step}>
                   <p>{step}</p>
@@ -322,7 +322,7 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
                 Araç bilgisi gönderin <Icon name="arrow" size={18} />
               </a>
             </div>
-            <dl className="assurance-list" data-reveal>
+            <dl className="assurance-list" data-reveal="stagger">
               {PROMISES.map((item) => (
                 <div key={item.title}>
                   <dt>{item.title}</dt>
@@ -347,7 +347,7 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
               </a>
             </header>
 
-            <div className="faq-list" data-reveal>
+            <div className="faq-list" data-reveal="stagger">
               {faqs.map((item) => (
                 <details key={item.q}>
                   <summary>

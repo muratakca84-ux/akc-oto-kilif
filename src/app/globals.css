@@ -54,6 +54,8 @@
   --section-y: clamp(88px, 11vw, 168px);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Ekranda süren hareket (kılıf geçirme, dikiş çizgisi): güçlü ease-in-out. */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
   color-scheme: dark;
 }
@@ -273,11 +275,11 @@ button {
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.16s var(--ease-out);
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.98);
 }
 
 .btn:disabled {
@@ -2907,14 +2909,16 @@ button {
   margin-top: 16px;
 }
 
-/* ---------- Kaydırınca beliren içerik ---------- */
+/* ---------- Kaydırınca beliren içerik ----------
+   Hepsi yalnız html.reveal-ready altında: betik yoksa ya da hareket azaltılmışsa içerik olduğu gibi görünür.
+   Yalnız opacity / transform / clip-path / SVG stroke; yerleşim değişmez (CLS 0). */
 
-.reveal-ready [data-reveal]:not(.is-in) {
+.reveal-ready [data-reveal]:not([data-reveal="stagger"]):not(.is-in) {
   opacity: 0;
   transform: translateY(24px);
 }
 
-.reveal-ready [data-reveal] {
+.reveal-ready [data-reveal]:not([data-reveal="stagger"]) {
   transition: opacity 0.8s var(--ease-out), transform 0.8s var(--ease-out);
 }
 
@@ -2924,6 +2928,167 @@ button {
 .reveal-ready .assurance-list[data-reveal],
 .reveal-ready .faq-list[data-reveal] {
   transition-delay: 0.08s;
+}
+
+/* Sıralı belirme: listenin çocukları tek tek girer, gecikme --d betikten gelir.
+   Anahtar kare + "backwards": bitince öğenin kendi hover/basış geçişlerine karışmaz. */
+.reveal-ready [data-reveal="stagger"] > :not(.is-in) {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.reveal-ready [data-reveal="stagger"] > .is-in {
+  animation: reveal-rise 0.7s var(--ease-out) var(--d, 0ms) backwards;
+}
+
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* Başlıkta satır maskesi: başlık kendi alt çizgisinin altından yükselir.
+   Kırpma penceresi transform ile ters yönde kayar, böylece pencere yerinde kalır. */
+.reveal-ready [data-reveal]:not([data-reveal="stagger"]) h2 {
+  clip-path: inset(-0.2em -10% -0.25em -10%);
+  transition: transform 0.9s var(--ease-out) 0.05s, clip-path 0.9s var(--ease-out) 0.05s;
+}
+
+.reveal-ready [data-reveal]:not([data-reveal="stagger"]):not(.is-in) h2 {
+  clip-path: inset(calc(-100% - 0.5em) -10% calc(100% + 0.05em) -10%);
+  transform: translateY(calc(100% + 0.3em));
+}
+
+/* Görselde "kılıf geçirme": soldan sağa açılır, fotoğraf hafifçe yerine oturur.
+   Kırpma figürde değil görselde: IntersectionObserver kırpılmış hedefi "görünmez" sayar. */
+.reveal-ready .split-media[data-reveal]:not(.is-in) {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-ready .split-media[data-reveal] img {
+  transition: clip-path 1.1s var(--ease-in-out), transform 1.4s var(--ease-out);
+}
+
+.reveal-ready .split-media[data-reveal]:not(.is-in) img {
+  clip-path: inset(0 100% 0 0);
+  transform: scale(1.08);
+}
+
+.reveal-ready .service-list > .is-in .service-row-media,
+.reveal-ready .gallery-grid > .is-in .gallery-open,
+.reveal-ready .product-grid > .is-in .product-media {
+  animation: reveal-sheath 1s var(--ease-in-out) calc(var(--d, 0ms) + 80ms) backwards;
+}
+
+@keyframes reveal-sheath {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Dikiş çizgisi: süreç adımlarının kesik çizgisi soldan sağa dikilir, adım noktaları sırayla oturur. */
+.reveal-ready .steps[data-reveal].is-in::before {
+  animation: reveal-stitch 1.4s var(--ease-in-out) 0.1s backwards;
+}
+
+.reveal-ready .steps[data-reveal]:not(.is-in)::before {
+  clip-path: inset(0 100% 0 0);
+}
+
+@keyframes reveal-stitch {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.reveal-ready .steps[data-reveal] > .is-in::before {
+  animation: reveal-dot 0.5s var(--ease-out) calc(var(--d, 0ms) + 0.25s) backwards;
+}
+
+@keyframes reveal-dot {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/* Koltuk önizlemesindeki dikişler: maske yolu stroke-dashoffset ile çizilir (pathLength=1). */
+.stitch-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.reveal-ready .picker-stage[data-reveal] .stitch-draw {
+  transition: stroke-dashoffset 1.6s var(--ease-in-out) 0.35s;
+}
+
+.reveal-ready .picker-stage[data-reveal]:not(.is-in) .stitch-draw {
+  stroke-dashoffset: 1;
+}
+
+/* Kurulumda zaten ekranda olan öğe: animasyonsuz. */
+.reveal-ready .reveal-instant,
+.reveal-ready .reveal-instant * ,
+.reveal-ready .reveal-instant::before {
+  animation: none !important;
+}
+
+/* ---------- Basış ve üzerine gelme tepkileri ---------- */
+
+.btn .icon-arrow {
+  transition: transform 0.25s var(--ease-out);
+}
+
+.related-card:active {
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: 0.12s;
+}
+
+.service-row:active .service-row-arrow {
+  transform: translateX(4px) scale(0.92);
+  transition-duration: 0.12s;
+}
+
+.swatch:active .swatch-chip {
+  transform: scale(0.96);
+}
+
+.picker-fabric span {
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, transform 0.16s var(--ease-out);
+}
+
+.picker-fabric:active span {
+  transform: scale(0.97);
+}
+
+.gallery-open {
+  transition: transform 0.16s var(--ease-out);
+}
+
+.gallery-open:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover .icon-arrow {
+    transform: translateX(3px);
+  }
+
+  .product-card.has-link {
+    transition: transform 0.3s var(--ease-out);
+  }
+
+  .product-card.has-link:hover {
+    transform: translateY(-3px);
+  }
 }
 
 /* ---------- Duyarlı düzen ---------- */

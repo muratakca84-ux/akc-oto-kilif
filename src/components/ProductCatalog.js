@@ -128,7 +128,7 @@ export default function ProductCatalog({ externalProducts = [] }) {
       ) : filtered.length === 0 ? (
         <p className="catalog-empty">Aramanıza uygun ürün bulunamadı.</p>
       ) : (
-        <div className="product-grid">
+        <div className="product-grid" data-reveal="stagger">
           {filtered.map((product, index) => {
             const price = getProductPricing(product);
             const href = product.id ? `/urunler/${encodeURIComponent(product.id)}` : "";

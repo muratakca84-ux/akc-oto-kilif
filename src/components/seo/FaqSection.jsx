@@ -8,7 +8,7 @@ export default function FaqSection({ title = "Sık sorulan sorular", intro, faqs
   return (
     <section id="sss" className={`section ${alt ? "section-alt" : ""}`}>
       <div className="container faq-layout">
-        <header className="section-head">
+        <header className="section-head" data-reveal>
           <p className="eyebrow">SSS</p>
           <h2>{title}</h2>
           {intro ? <p>{intro}</p> : null}
@@ -16,7 +16,7 @@ export default function FaqSection({ title = "Sık sorulan sorular", intro, faqs
             <Icon name="phone" size={16} /> {BUSINESS.phone}
           </a>
         </header>
-        <div className="faq-list">
+        <div className="faq-list" data-reveal="stagger">
           {faqs.map((item) => (
             <details key={item.q}>
               <summary>

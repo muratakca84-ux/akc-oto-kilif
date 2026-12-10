@@ -38,7 +38,7 @@ export default function Icon({ name, size = 20, className = "", strokeWidth = 1.
 
   return (
     <svg
-      className={`icon ${className}`}
+      className={`icon icon-${name} ${className}`}
       width={size}
       height={size}
       viewBox="0 0 24 24"

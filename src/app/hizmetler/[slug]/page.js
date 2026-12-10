@@ -173,7 +173,7 @@ export default async function ServicePage({ params }) {
 
         <section className="section">
           <div className="container split split--text">
-            <div className="split-copy">
+            <div className="split-copy" data-reveal>
               <p className="eyebrow">Kapsam</p>
               <h2>{service.title} hizmetinde neler sunuyoruz?</h2>
               <p>
@@ -186,7 +186,7 @@ export default async function ServicePage({ params }) {
                 karar vermeden önce merak edilenler için <Link href="/rehber">oto koltuk kılıfı rehberine</Link> göz atın.
               </p>
             </div>
-            <ul className="check-list check-list--boxed">
+            <ul className="check-list check-list--boxed" data-reveal="stagger">
               {service.benefits.map((benefit) => (
                 <li key={benefit}>
                   <Icon name="check" size={18} />
@@ -199,11 +199,11 @@ export default async function ServicePage({ params }) {
 
         <section className="section section-alt">
           <div className="container">
-            <header className="section-head">
+            <header className="section-head" data-reveal>
               <p className="eyebrow">Çalışma süreci</p>
               <h2>Bilgiden montaja dört adım.</h2>
             </header>
-            <ol className="steps">
+            <ol className="steps" data-reveal="stagger">
               {STEPS.map(([title, text]) => (
                 <li key={title}>
                   <h3>{title}</h3>
@@ -225,7 +225,7 @@ export default async function ServicePage({ params }) {
 
         <section className="section section-leather">
           <div className="container cta-band">
-            <div>
+            <div data-reveal>
               <p className="eyebrow eyebrow--light">Konya · Karatay</p>
               <h2>Atölyeye gelmeden önce fiyat alın.</h2>
               <p>
@@ -241,11 +241,11 @@ export default async function ServicePage({ params }) {
 
         <section className="section">
           <div className="container">
-            <header className="section-head">
+            <header className="section-head" data-reveal>
               <p className="eyebrow">Diğer hizmetler</p>
               <h2>Aracınız için diğer çözümler</h2>
             </header>
-            <div className="related-grid">
+            <div className="related-grid" data-reveal="stagger">
               {related.map((item) => (
                 <Link key={item.slug} className="related-card" href={`/hizmetler/${item.slug}`}>
                   <strong>{item.title}</strong>
