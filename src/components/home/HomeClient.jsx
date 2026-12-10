@@ -69,6 +69,10 @@ function isOptimizable(src) {
   return typeof src === "string" && (src.startsWith("/") || src.startsWith("https://firebasestorage.googleapis.com/"));
 }
 
+// Varsayılan hero fotoğrafının WebP kopyası (aynı çözünürlük, 427 → 146 KB). App Hosting görselleri
+// optimize etmeden verdiği için LCP görseli doğrudan bu dosya; panelden başka görsel seçilirse o kullanılır.
+const HERO_WEBP = { "/images/hero-premium-seat-covers.jpg": "/images/hero-premium-seat-covers.webp" };
+
 export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
   const settings = useSiteSettings(initialSettings);
   const contact = getContact(settings);
@@ -98,7 +102,8 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
   const faqs = listOr(settings.faqs, serverFaqs || SITE_FALLBACK.faqs).filter((item) => item?.q && item?.a);
   // Konum satırı H1'in görünür parçasıdır; panel metni Konya içermiyorsa varsayılan kullanılır.
   const place = /konya/i.test(settings.heroEyebrow || "") ? settings.heroEyebrow : SITE_FALLBACK.heroEyebrow;
-  const heroSrc = settings.heroImageUrl || SITE_FALLBACK.heroImageUrl;
+  const heroRaw = settings.heroImageUrl || SITE_FALLBACK.heroImageUrl;
+  const heroSrc = HERO_WEBP[heroRaw] || heroRaw;
 
   const gallery = useMemo(() => {
     const uploaded = galleryItems.filter(
@@ -136,6 +141,7 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
               alt="Siyah ve konyak deri, araca özel dikilmiş oto koltuk kılıfı"
               fill
               priority
+              fetchPriority="high"
               sizes="(max-width: 980px) 100vw, 66vw"
               unoptimized={!isOptimizable(heroSrc)}
             />
