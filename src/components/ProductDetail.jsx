@@ -11,6 +11,7 @@ import { trackEvent } from "@/lib/analytics";
 import { getProductPricing } from "@/lib/pricing";
 import { absoluteUrl } from "@/lib/seo";
 import { getContact } from "@/lib/site-config";
+import { webpSrc } from "@/lib/static-webp";
 import { useSiteSettings } from "@/lib/use-site-settings";
 
 const FALLBACK_IMAGE = "/images/hero-premium-seat-covers.jpg";
@@ -110,7 +111,7 @@ export default function ProductDetail({ productId, initialProduct }) {
       <section className="product-detail">
         <div className="container product-detail-grid">
           <div className="product-detail-media">
-            <img src={image} alt={product.title} width={1200} height={900} fetchPriority="high" />
+            <img src={webpSrc(image)} alt={product.title} width={1200} height={900} fetchPriority="high" />
           </div>
 
           <div className="product-detail-copy">

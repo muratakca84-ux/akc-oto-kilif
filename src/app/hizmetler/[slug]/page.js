@@ -10,6 +10,7 @@ import LinkGrid from "@/components/seo/LinkGrid";
 import { absoluteUrl, breadcrumbJsonLd, BUSINESS, BUSINESS_ID, faqJsonLd, safeJsonLd, SERVED_AREAS, SERVICE_PAGES } from "@/lib/seo";
 import { modelByKey } from "@/lib/seo-content/araclar";
 import { DISTRICTS } from "@/lib/seo-content/ilceler";
+import { webpSrc } from "@/lib/static-webp";
 import { getGuide } from "@/lib/seo-content/rehber-index";
 
 // Hizmet sayfalarından araç, ilçe ve rehber sayfalarına iç bağlantılar.
@@ -159,7 +160,7 @@ export default async function ServicePage({ params }) {
             </div>
             <div className="page-hero-media">
               <Image
-                src={service.image}
+                src={webpSrc(service.image)}
                 alt={`${service.title} örnek uygulama`}
                 width={1200}
                 height={900}

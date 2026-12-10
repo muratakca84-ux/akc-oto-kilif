@@ -41,7 +41,7 @@ export default function AdminShell({
     <div className="adm">
       <aside className={`adm-sidebar ${menuOpen ? "is-open" : ""}`}>
         <div className="adm-brand">
-          <Image src="/images/akc-logo-square.png" alt="" width={36} height={36} />
+          <Image src="/images/akc-logo-square.webp" alt="" width={36} height={36} />
           <div>
             <strong>AKC Oto Kılıf</strong>
             <span>Yönetim Paneli</span>

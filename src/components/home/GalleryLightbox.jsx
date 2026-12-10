@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "@/components/Icon";
+import { webpSrc } from "@/lib/static-webp";
 
 function captionOf(item) {
   const text = String(item?.title || "").trim();
@@ -78,7 +79,7 @@ export default function GalleryLightbox({ items }) {
                 onClick={() => open(index)}
                 aria-label={`Büyüt: ${alt}`}
               >
-                <img src={item.imageUrl} alt={alt} loading="lazy" decoding="async" width={900} height={675} />
+                <img src={webpSrc(item.imageUrl)} alt={alt} loading="lazy" decoding="async" width={900} height={675} />
                 <span className="gallery-zoom" aria-hidden="true">
                   <Icon name="expand" size={18} />
                 </span>
@@ -104,7 +105,7 @@ export default function GalleryLightbox({ items }) {
       >
         {current ? (
           <div className="lightbox-inner">
-            <img src={current.imageUrl} alt={captionOf(current) || `AKC Oto Kılıf uygulama örneği ${active + 1}`} />
+            <img src={webpSrc(current.imageUrl)} alt={captionOf(current) || `AKC Oto Kılıf uygulama örneği ${active + 1}`} />
             <div className="lightbox-bar">
               <p>
                 {captionOf(current) || "Uygulama örneği"}

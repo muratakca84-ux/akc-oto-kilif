@@ -17,6 +17,7 @@ import MaterialPicker from "@/components/home/MaterialPicker";
 import Reviews from "@/components/home/Reviews";
 import { SERVICE_PAGES } from "@/lib/seo";
 import { getContact, SITE_FALLBACK } from "@/lib/site-config";
+import { webpSrc } from "@/lib/static-webp";
 import { useSiteSettings } from "@/lib/use-site-settings";
 
 const FALLBACK_GALLERY = [
@@ -69,10 +70,6 @@ function isOptimizable(src) {
   return typeof src === "string" && (src.startsWith("/") || src.startsWith("https://firebasestorage.googleapis.com/"));
 }
 
-// Varsayılan hero fotoğrafının WebP kopyası (aynı çözünürlük, 427 → 146 KB). App Hosting görselleri
-// optimize etmeden verdiği için LCP görseli doğrudan bu dosya; panelden başka görsel seçilirse o kullanılır.
-const HERO_WEBP = { "/images/hero-premium-seat-covers.jpg": "/images/hero-premium-seat-covers.webp" };
-
 export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
   const settings = useSiteSettings(initialSettings);
   const contact = getContact(settings);
@@ -95,15 +92,17 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
   const advantages = listOr(settings.advantages, SITE_FALLBACK.advantages);
   const processSteps = listOr(settings.processSteps, SITE_FALLBACK.processSteps);
   // Panelden özel görsel seçilmediyse dikiş detayı fotoğrafı gösterilir.
-  const showcaseImage =
+  const showcaseImage = webpSrc(
     settings.showcaseImageUrl && settings.showcaseImageUrl !== SITE_FALLBACK.showcaseImageUrl
       ? settings.showcaseImageUrl
-      : "/images/seat-stitch-detail.jpg";
+      : "/images/seat-stitch-detail.jpg"
+  );
   const faqs = listOr(settings.faqs, serverFaqs || SITE_FALLBACK.faqs).filter((item) => item?.q && item?.a);
   // Konum satırı H1'in görünür parçasıdır; panel metni Konya içermiyorsa varsayılan kullanılır.
   const place = /konya/i.test(settings.heroEyebrow || "") ? settings.heroEyebrow : SITE_FALLBACK.heroEyebrow;
   const heroRaw = settings.heroImageUrl || SITE_FALLBACK.heroImageUrl;
-  const heroSrc = HERO_WEBP[heroRaw] || heroRaw;
+  // Varsayılan hero fotoğrafı WebP kopyasından (LCP görseli); panelden başka görsel seçilirse o kullanılır.
+  const heroSrc = webpSrc(heroRaw);
 
   const gallery = useMemo(() => {
     const uploaded = galleryItems.filter(
@@ -201,7 +200,7 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
                 <li key={service.slug}>
                   <Link className="service-row" href={`/hizmetler/${service.slug}`}>
                     <span className="service-row-media">
-                      <Image src={service.image} alt="" width={480} height={320} sizes="(max-width: 980px) 45vw, 240px" />
+                      <Image src={webpSrc(service.image)} alt="" width={480} height={320} loading="lazy" sizes="(max-width: 980px) 45vw, 240px" />
                     </span>
                     <span className="service-row-title">{service.title}</span>
                     <span className="service-row-text">{service.description}</span>
@@ -255,7 +254,7 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
           <div className="container split">
             <figure className="split-media" data-reveal>
               {isOptimizable(showcaseImage) ? (
-                <Image src={showcaseImage} alt="Oto koltuk kılıfında kontrast dikiş detayı" width={1400} height={933} sizes="(max-width: 980px) 100vw, 50vw" />
+                <Image src={showcaseImage} alt="Oto koltuk kılıfında kontrast dikiş detayı" width={1400} height={933} loading="lazy" sizes="(max-width: 980px) 100vw, 50vw" />
               ) : (
                 <img src={showcaseImage} alt="Oto koltuk kılıfında kontrast dikiş detayı" loading="lazy" width={1400} height={933} />
               )}

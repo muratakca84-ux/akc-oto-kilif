@@ -12,10 +12,11 @@ import { getProductPricing } from "@/lib/pricing";
 import { getContact } from "@/lib/site-config";
 import { useSiteSettings } from "@/lib/use-site-settings";
 
+// Görselsiz ürünler için örnek fotoğraflar (aynı çözünürlükteki WebP kopyaları).
 const FALLBACK_IMAGES = [
-  "/images/hero-premium-seat-covers.jpg",
-  "/images/seat-stitch-detail.jpg",
-  "/images/suv-seat-cover-installation.jpg",
+  "/images/hero-premium-seat-covers.webp",
+  "/images/seat-stitch-detail.webp",
+  "/images/suv-seat-cover-installation.webp",
 ];
 
 const FALLBACK_PRODUCTS = [

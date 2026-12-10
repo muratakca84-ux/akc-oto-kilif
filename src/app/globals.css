@@ -2826,7 +2826,7 @@ button {
   gap: 48px;
   padding: 48px;
   overflow: hidden;
-  background: var(--ink) url("/images/seat-stitch-detail.jpg") center / cover no-repeat;
+  background: var(--ink) url("/images/seat-stitch-detail.webp") center / cover no-repeat;
   color: var(--ink-text);
   isolation: isolate;
 }

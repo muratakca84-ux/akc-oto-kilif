@@ -7,7 +7,7 @@ export default function AuthShell({ title, subtitle, children, aside }) {
     <main className="auth">
       <aside className="auth-aside">
         <Link className="brand brand--light" href="/">
-          <Image className="brand-logo" src="/images/akc-logo-square.png" alt="" width={44} height={44} />
+          <Image className="brand-logo" src="/images/akc-logo-square.webp" alt="" width={44} height={44} />
           <span className="brand-text">
             <strong>AKC Oto Kılıf</strong>
             <small>Müşteri hesabı</small>
