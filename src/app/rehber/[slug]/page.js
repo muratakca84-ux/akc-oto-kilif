@@ -12,7 +12,7 @@ import LinkGrid from "@/components/seo/LinkGrid";
 import RichText from "@/components/seo/RichText";
 import { modelByKey } from "@/lib/seo-content/araclar";
 import { getGuide, GUIDES, GUIDES_PUBLISHED } from "@/lib/seo-content/rehber-index";
-import { absoluteUrl, breadcrumbJsonLd, BUSINESS_ID, faqJsonLd, SERVICE_PAGES, stripLinks } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, BUSINESS_ID, faqJsonLd, SERVICE_PAGES, stripLinks, OG_IMAGE } from "@/lib/seo";
 
 export const dynamicParams = false;
 
@@ -36,6 +36,7 @@ export async function generateMetadata({ params }) {
       type: "article",
       publishedTime: GUIDES_PUBLISHED,
       modifiedTime: guide.updated || GUIDES_PUBLISHED,
+      images: [OG_IMAGE],
     },
   };
 }

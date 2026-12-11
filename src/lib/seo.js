@@ -1,5 +1,11 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://akcotokilif.com").replace(/\/$/, "");
 
+/**
+ * Paylaşım görseli (src/app/opengraph-image.jsx, 1200×630). Sayfa metadata'sında kendi openGraph nesnesi olan
+ * her sayfa üst düzeyin görselini EZER (Next openGraph'ı derin birleştirmez) → og:image boş kalıyordu; o sayfalar bunu verir.
+ */
+export const OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "AKC Oto Kılıf - Aracınıza özel oto kılıf ve koltuk döşeme" };
+
 export const BUSINESS = {
   name: "AKC Oto Kılıf",
   phone: "+90 501 586 42 84",

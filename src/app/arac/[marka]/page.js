@@ -9,7 +9,7 @@ import FaqSection from "@/components/seo/FaqSection";
 import JsonLd from "@/components/seo/JsonLd";
 import LinkGrid from "@/components/seo/LinkGrid";
 import { BRANDS, getBrand, modelsOf } from "@/lib/seo-content/araclar";
-import { absoluteUrl, breadcrumbJsonLd, BUSINESS, BUSINESS_ID, faqJsonLd, PHONE_HREF, whatsappLink } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, BUSINESS, BUSINESS_ID, faqJsonLd, PHONE_HREF, whatsappLink, OG_IMAGE } from "@/lib/seo";
 
 export const dynamicParams = false;
 
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }) {
     title: { absolute: brand.seoTitle },
     description: brand.description,
     alternates: { canonical: path },
-    openGraph: { title: brand.seoTitle, description: brand.description, url: path, type: "website" },
+    openGraph: { title: brand.seoTitle, description: brand.description, url: path, type: "website", images: [OG_IMAGE] },
   };
 }
 

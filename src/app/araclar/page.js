@@ -7,7 +7,7 @@ import Breadcrumbs from "@/components/seo/Breadcrumbs";
 import CtaBand from "@/components/seo/CtaBand";
 import JsonLd from "@/components/seo/JsonLd";
 import { BRANDS, modelsOf } from "@/lib/seo-content/araclar";
-import { absoluteUrl, breadcrumbJsonLd, BUSINESS_ID } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, BUSINESS_ID, OG_IMAGE } from "@/lib/seo";
 
 const TITLE = "Marka ve Modele Göre Koltuk Kılıfı | Konya";
 const DESCRIPTION =
@@ -17,7 +17,7 @@ export const metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/araclar" },
-  openGraph: { title: `${TITLE} | AKC Oto Kılıf`, description: DESCRIPTION, url: "/araclar", type: "website" },
+  openGraph: { title: `${TITLE} | AKC Oto Kılıf`, description: DESCRIPTION, url: "/araclar", type: "website", images: [OG_IMAGE] },
 };
 
 const crumbs = [

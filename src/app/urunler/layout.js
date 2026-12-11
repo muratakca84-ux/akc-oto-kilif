@@ -1,3 +1,5 @@
+import { OG_IMAGE } from "@/lib/seo";
+
 export const metadata = {
   title: "Oto Kılıf ve Döşeme Ürünleri",
   description:
@@ -8,6 +10,7 @@ export const metadata = {
     description:
       "Model uyumlu oto kılıf ve profesyonel araç içi döşeme çözümleri.",
     url: "/urunler",
+    images: [OG_IMAGE],
   },
 };
 
