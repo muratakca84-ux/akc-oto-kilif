@@ -6,7 +6,7 @@ export default function CtaBand({ title = "Aracınız için teklif alın.", text
   return (
     <section className="section section-leather">
       <div className="container cta-band">
-        <div>
+        <div data-reveal>
           <p className="eyebrow eyebrow--light">Konya · Karatay atölye</p>
           <h2>{title}</h2>
           <p>

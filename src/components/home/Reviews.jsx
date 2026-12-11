@@ -47,7 +47,7 @@ export default function Reviews({ settings }) {
         </header>
 
         {reviews.length ? (
-          <ul className="review-list" data-reveal>
+          <ul className="review-list" data-reveal="stagger">
             {reviews.map((review) => {
               const rating = Math.max(0, Math.min(5, Math.round(Number(review.rating) || 0)));
               return (

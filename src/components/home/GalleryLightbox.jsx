@@ -64,7 +64,7 @@ export default function GalleryLightbox({ items }) {
 
   return (
     <>
-      <div className="gallery-grid" data-reveal>
+      <div className="gallery-grid" data-reveal="stagger">
         {items.map((item, index) => {
           const caption = captionOf(item);
           const alt = caption || `AKC Oto Kılıf uygulama örneği ${index + 1}`;
