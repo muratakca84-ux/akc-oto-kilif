@@ -8,7 +8,7 @@ import CtaBand from "@/components/seo/CtaBand";
 import JsonLd from "@/components/seo/JsonLd";
 import LinkGrid from "@/components/seo/LinkGrid";
 import { DISTRICTS } from "@/lib/seo-content/ilceler";
-import { absoluteUrl, breadcrumbJsonLd, BUSINESS, BUSINESS_ID } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, BUSINESS, BUSINESS_ID, OG_IMAGE } from "@/lib/seo";
 import { getContact } from "@/lib/site-config";
 
 const TITLE = "Konya Oto Kılıf: Karatay, Selçuklu ve Meram";
@@ -19,7 +19,7 @@ export const metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/konya" },
-  openGraph: { title: `${TITLE} | AKC Oto Kılıf`, description: DESCRIPTION, url: "/konya", type: "website" },
+  openGraph: { title: `${TITLE} | AKC Oto Kılıf`, description: DESCRIPTION, url: "/konya", type: "website", images: [OG_IMAGE] },
 };
 
 const crumbs = [

@@ -7,7 +7,7 @@ import CookieConsent from "@/components/CookieConsent";
 import ThemeProvider from "@/components/ThemeProvider";
 import RevealOnScroll from "@/components/RevealOnScroll";
 import ControlGate from "@/components/dromocob-control/control-gate";
-import { SITE_URL } from "@/lib/seo";
+import { OG_IMAGE, SITE_URL } from "@/lib/seo";
 import { getSiteSettingsServer } from "@/lib/site-settings-server";
 
 const inter = Inter({
@@ -45,6 +45,7 @@ const BASE_METADATA = {
     siteName: "AKC Oto Kılıf",
     locale: "tr_TR",
     type: "website",
+    images: [OG_IMAGE],
   },
 
   twitter: {

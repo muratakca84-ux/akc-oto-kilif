@@ -19,6 +19,7 @@ import {
   PHONE_HREF,
   SERVED_AREAS,
   whatsappLink,
+  OG_IMAGE,
 } from "@/lib/seo";
 
 export const dynamicParams = false;
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }) {
     title: { absolute: model.seoTitle },
     description: model.description,
     alternates: { canonical: path },
-    openGraph: { title: model.seoTitle, description: model.description, url: path, type: "website" },
+    openGraph: { title: model.seoTitle, description: model.description, url: path, type: "website", images: [OG_IMAGE] },
   };
 }
 

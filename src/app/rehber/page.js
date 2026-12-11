@@ -7,7 +7,7 @@ import Breadcrumbs from "@/components/seo/Breadcrumbs";
 import CtaBand from "@/components/seo/CtaBand";
 import JsonLd from "@/components/seo/JsonLd";
 import { GUIDES } from "@/lib/seo-content/rehber-index";
-import { absoluteUrl, breadcrumbJsonLd, BUSINESS_ID } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, BUSINESS_ID, OG_IMAGE } from "@/lib/seo";
 
 const TITLE = "Oto Koltuk Kılıfı Rehberi";
 const DESCRIPTION =
@@ -17,7 +17,7 @@ export const metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/rehber" },
-  openGraph: { title: `${TITLE} | AKC Oto Kılıf`, description: DESCRIPTION, url: "/rehber", type: "website" },
+  openGraph: { title: `${TITLE} | AKC Oto Kılıf`, description: DESCRIPTION, url: "/rehber", type: "website", images: [OG_IMAGE] },
 };
 
 const crumbs = [

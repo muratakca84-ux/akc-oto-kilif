@@ -11,7 +11,7 @@ import LinkGrid from "@/components/seo/LinkGrid";
 import { modelByKey } from "@/lib/seo-content/araclar";
 import { DISTRICTS, getDistrict } from "@/lib/seo-content/ilceler";
 import { getGuide } from "@/lib/seo-content/rehber-index";
-import { absoluteUrl, breadcrumbJsonLd, BUSINESS, BUSINESS_ID, faqJsonLd, PHONE_HREF, whatsappLink } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, BUSINESS, BUSINESS_ID, faqJsonLd, PHONE_HREF, whatsappLink, OG_IMAGE } from "@/lib/seo";
 import { getContact } from "@/lib/site-config";
 
 export const dynamicParams = false;
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }) {
     title: { absolute: district.seoTitle },
     description: district.description,
     alternates: { canonical: path },
-    openGraph: { title: district.seoTitle, description: district.description, url: path, type: "website" },
+    openGraph: { title: district.seoTitle, description: district.description, url: path, type: "website", images: [OG_IMAGE] },
   };
 }
 
