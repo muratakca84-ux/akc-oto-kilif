@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { collection, limit, onSnapshot, orderBy, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import AdminIcon from "./AdminIcon";
+import DayChart from "./DayChart";
 import { Card, Field, PageHead, SaveBar, Stat, Toggle } from "./AdminUI";
 
 const FIELDS = [
@@ -89,6 +90,12 @@ export default function AnalyticsTab({ settingsDraft, setSettingsDraft, saveSett
             verilmelidir. Diğer ayarlar normal çalışır.
           </p>
         </div>
+      ) : null}
+
+      {access === "ready" ? (
+        <Card title="Günlük sayfa görüntüleme" description="Çerez izni veren ziyaretçiler, son 500 kayıt içinden.">
+          <DayChart dates={events.filter((item) => item.eventType === "pageview").map((item) => item.createdAt)} unit="görüntüleme" />
+        </Card>
       ) : null}
 
       <div className="adm-grid adm-grid--main">

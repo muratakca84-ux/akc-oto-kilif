@@ -2,7 +2,9 @@ import HomeClient from "@/components/home/HomeClient";
 import SeoStructuredData from "@/components/SeoStructuredData";
 import { listItem } from "@/lib/product-gallery";
 import { listPublicProducts } from "@/lib/products";
+import { productsForModel } from "@/lib/product-match";
 import { isThinProduct } from "@/lib/seo";
+import { BRANDS, modelsOf } from "@/lib/seo-content/araclar";
 import { getSiteSettingsServer } from "@/lib/site-settings-server";
 import { SITE_FALLBACK } from "@/lib/site-config";
 
@@ -30,10 +32,22 @@ export default async function Home() {
     (item) => item?.q && item?.a
   );
 
+  // "Aracınızı seçin" kutusu: yalnız ad ve bağlantı bilgisi tarayıcıya gider.
+  const vehicles = BRANDS.map((brand) => ({
+    slug: brand.slug,
+    name: brand.name,
+    models: modelsOf(brand.slug).map((model) => ({
+      slug: model.slug,
+      name: model.name,
+      bodyTypes: model.bodyTypes || "",
+      products: productsForModel(solid, model).length,
+    })),
+  }));
+
   return (
     <>
       <SeoStructuredData settings={settings} faqs={faqs} />
-      <HomeClient initialSettings={settings} faqs={faqs} products={featured.map(listItem)} />
+      <HomeClient initialSettings={settings} faqs={faqs} products={featured.map(listItem)} vehicles={vehicles} />
     </>
   );
 }

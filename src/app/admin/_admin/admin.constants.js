@@ -31,6 +31,7 @@ export const emptyGallery = {
   title: "",
   tag: "Montaj",
   imageUrl: "",
+  beforeUrl: "",
   isActive: true,
   sortOrder: 10,
 };

@@ -41,7 +41,8 @@ export default function ProductsTab({
 }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [open, setOpen] = useState(false);
+  // ⌘K aramasından gelindiyse seçilen ürün doğrudan açılır.
+  const [open, setOpen] = useState(Boolean(editingProductId));
   const [visible, setVisible] = useState(PAGE);
   const [selected, setSelected] = useState(() => new Set());
   const [working, setWorking] = useState(false);

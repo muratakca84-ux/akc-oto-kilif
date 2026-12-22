@@ -35,6 +35,8 @@ import ProductsTab from "./_admin/ProductsTab";
 import BulkTab from "./_admin/BulkTab";
 import GalleryTab from "./_admin/GalleryTab";
 import LeadsTab from "./_admin/LeadsTab";
+import LeadDrawer from "./_admin/LeadDrawer";
+import CommandPalette from "./_admin/CommandPalette";
 import AnalyticsTab from "./_admin/AnalyticsTab";
 
 import { compressImage } from "./_admin/compress-image";
@@ -42,11 +44,14 @@ import { defaultSettings, emptyGallery, emptyProduct } from "./_admin/admin.cons
 import {
   buildDraft,
   cleanObjectForEdit,
+  draftToSettings,
+  errorText,
   safeFileName,
   safeNumber,
-  textToArray,
-  textToFaqs,
 } from "./_admin/admin.helpers";
+import { isOpenLead, LEAD_STATUS, statusOf } from "./_admin/lead-model";
+import { SETTINGS_SECTIONS } from "./_admin/HomepageTab";
+import { useLeadAlerts } from "./_admin/use-lead-alerts";
 
 const TAB_KEYS = ADMIN_TABS.map((tab) => tab.key);
 const MAX_UPLOAD = 20 * 1024 * 1024;
@@ -79,6 +84,12 @@ export default function AdminDashboard() {
 
   const [productPhotos, setProductPhotos] = useState([]);
   const [galleryFile, setGalleryFile] = useState(null);
+  const [beforeFile, setBeforeFile] = useState(null);
+  const [leadId, setLeadId] = useState("");
+  const [productsKey, setProductsKey] = useState(0);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState("contact");
+  const [leadsReady, setLeadsReady] = useState(false);
   const [logoFile, setLogoFile] = useState(null);
   const [heroFile, setHeroFile] = useState(null);
   const [showcaseFile, setShowcaseFile] = useState(null);
@@ -93,7 +104,7 @@ export default function AdminDashboard() {
     toastTimer.current = window.setTimeout(() => setToast(null), 4000);
   }, []);
 
-  const showError = useCallback((error, fallback) => showToast(error?.message || fallback, "error"), [showToast]);
+  const showError = useCallback((error, fallback) => showToast(errorText(error, fallback), "error"), [showToast]);
 
   /* ---------- Sekme ↔ URL hash ---------- */
 
@@ -176,7 +187,10 @@ export default function AdminDashboard() {
     const unsubscribers = [
       listen(query(collection(db, "products"), orderBy("sortOrder", "asc"), limit(3000)), setProducts, "Ürünler"),
       listen(query(collection(db, "gallery"), orderBy("sortOrder", "asc"), limit(200)), setGalleryItems, "Galeri"),
-      listen(query(collection(db, "leads"), orderBy("createdAt", "desc"), limit(200)), setLeads, "Talepler"),
+      listen(query(collection(db, "leads"), orderBy("createdAt", "desc"), limit(200)), (list) => {
+        setLeads(list);
+        setLeadsReady(true);
+      }, "Talepler"),
       onSnapshot(
         doc(db, "settings", "site"),
         (snapshot) => {
@@ -198,10 +212,67 @@ export default function AdminDashboard() {
       featuredProducts: products.filter((item) => item.isFeatured).length,
       gallery: galleryItems.length,
       activeGallery: galleryItems.filter((item) => item.isActive !== false).length,
-      openLeads: leads.filter((item) => item.status !== "done").length,
-      newLeads: leads.filter((item) => !item.status || item.status === "new").length,
+      openLeads: leads.filter(isOpenLead).length,
+      newLeads: leads.filter((item) => statusOf(item) === "new").length,
     }),
     [products, galleryItems, leads]
+  );
+
+  /* ---------- Yeni talep uyarısı ve hızlı arama ---------- */
+
+  const alerts = useLeadAlerts({ leads, ready: leadsReady, newCount: counts.newLeads, showToast, openLead: setLeadId });
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (!document.querySelector("dialog[open]")) setPaletteOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const paletteItems = useMemo(
+    () =>
+      paletteOpen
+        ? [
+            ...ADMIN_TABS.map((tab) => ({ id: `tab-${tab.key}`, group: "Bölüm", label: tab.label, icon: tab.icon, start: true, run: () => setActiveTab(tab.key) })),
+            ...SETTINGS_SECTIONS.map((item) => ({
+              id: `ayar-${item.key}`,
+              group: "Ayar",
+              label: item.label,
+              note: "Site Ayarları",
+              icon: "settings",
+              start: true,
+              run: () => {
+                setSettingsSection(item.key);
+                setActiveTab("homepage");
+              },
+            })),
+            ...leads.map((lead) => ({
+              id: `talep-${lead.id}`,
+              group: "Talep",
+              label: lead.name || "İsimsiz",
+              note: [lead.phone, lead.vehicle, LEAD_STATUS[statusOf(lead)].label].filter(Boolean).join(" · "),
+              icon: "inbox",
+              run: () => setLeadId(lead.id),
+            })),
+            ...products.map((product) => ({
+              id: `urun-${product.id}`,
+              group: "Ürün",
+              label: product.title || "Adsız ürün",
+              note: [product.sku, product.category].filter(Boolean).join(" · "),
+              icon: "box",
+              run: () => {
+                editProduct(product);
+                setProductsKey((key) => key + 1);
+                setActiveTab("products");
+              },
+            })),
+          ]
+        : [],
+    [paletteOpen, leads, products, setActiveTab]
   );
 
   /* ---------- Yardımcılar ---------- */
@@ -347,12 +418,14 @@ export default function AdminDashboard() {
     setEditingGalleryId("");
     setGalleryForm(emptyGallery);
     setGalleryFile(null);
+    setBeforeFile(null);
   }
 
   function editGallery(item) {
     setEditingGalleryId(item.id);
     setGalleryForm(cleanObjectForEdit(item, emptyGallery));
     setGalleryFile(null);
+    setBeforeFile(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -370,11 +443,12 @@ export default function AdminDashboard() {
 
     setSaving(true);
     try {
-      const uploadedUrl = await uploadImageFile(galleryFile, "gallery");
+      const [uploadedUrl, uploadedBefore] = await Promise.all([uploadImageFile(galleryFile, "gallery"), uploadImageFile(beforeFile, "gallery")]);
       const payload = {
         title: String(galleryForm.title || "").trim(),
         tag: String(galleryForm.tag || "").trim(),
         imageUrl: uploadedUrl || String(galleryForm.imageUrl || "").trim(),
+        beforeUrl: uploadedBefore || String(galleryForm.beforeUrl || "").trim(),
         sortOrder: safeNumber(galleryForm.sortOrder, 10),
         isActive: Boolean(galleryForm.isActive),
         updatedAt: serverTimestamp(),
@@ -448,21 +522,12 @@ export default function AdminDashboard() {
       ]);
 
       const payload = {
-        ...settingsDraft,
+        ...draftToSettings(settingsDraft),
         brandLogoUrl: logoUrl || settingsDraft.brandLogoUrl || "",
         heroImageUrl: heroUrl || settingsDraft.heroImageUrl || "",
         showcaseImageUrl: showcaseUrl || settingsDraft.showcaseImageUrl || "",
-        vehicleGroups: textToArray(settingsDraft.vehicleGroupsText),
-        advantages: textToArray(settingsDraft.advantagesText),
-        processSteps: textToArray(settingsDraft.processStepsText),
-        faqs: textToFaqs(settingsDraft.faqsText),
         updatedAt: serverTimestamp(),
       };
-
-      delete payload.vehicleGroupsText;
-      delete payload.advantagesText;
-      delete payload.processStepsText;
-      delete payload.faqsText;
 
       await setDoc(doc(db, "settings", "site"), payload, { merge: true });
 
@@ -484,12 +549,14 @@ export default function AdminDashboard() {
 
   /* ---------- Talepler ---------- */
 
-  async function updateLeadStatus(id, status) {
+  async function saveLead(id, patch, message = "Talep güncellendi.") {
     try {
-      await updateDoc(doc(db, "leads", id), { status, updatedAt: serverTimestamp() });
-      showToast("Talep durumu güncellendi.");
+      await updateDoc(doc(db, "leads", id), { ...patch, updatedAt: serverTimestamp() });
+      showToast(message);
+      return true;
     } catch (error) {
       showError(error, "Talep güncellenemedi.");
+      return false;
     }
   }
 
@@ -497,6 +564,7 @@ export default function AdminDashboard() {
     if (!window.confirm(`${lead.name || "Bu müşteri"} talebi kalıcı olarak silinsin mi?`)) return;
     try {
       await deleteDoc(doc(db, "leads", lead.id));
+      setLeadId("");
       showToast("Talep silindi.");
     } catch (error) {
       showError(error, "Talep silinemedi.");
@@ -535,6 +603,7 @@ export default function AdminDashboard() {
     );
   }
 
+  const openedLead = leads.find((item) => item.id === leadId);
   const settingsProps = { settingsDraft, setSettingsDraft: updateSettings, saveSettings, saving, settingsDirty };
 
   return (
@@ -546,14 +615,37 @@ export default function AdminDashboard() {
       handleLogout={handleLogout}
       toast={toast}
       dismissToast={() => setToast(null)}
+      openPalette={() => setPaletteOpen(true)}
+      alerts={alerts}
+      overlays={
+        <>
+          {paletteOpen ? <CommandPalette items={paletteItems} onClose={() => setPaletteOpen(false)} /> : null}
+          {openedLead ? (
+            <LeadDrawer key={openedLead.id} lead={openedLead} onClose={() => setLeadId("")} saveLead={saveLead} removeLead={removeLead} />
+          ) : null}
+        </>
+      }
     >
       {activeTab === "overview" ? (
-        <OverviewTab counts={counts} leads={leads} products={products} setActiveTab={setActiveTab} />
+        <OverviewTab
+          counts={counts}
+          leads={leads}
+          products={products}
+          settings={settingsDraft}
+          setActiveTab={setActiveTab}
+          openSettings={(key) => {
+            setSettingsSection(key);
+            setActiveTab("homepage");
+          }}
+          openLead={setLeadId}
+        />
       ) : null}
 
       {activeTab === "homepage" ? (
         <HomepageTab
           {...settingsProps}
+          section={settingsSection}
+          setSection={setSettingsSection}
           logoFile={logoFile}
           setLogoFile={setLogoFile}
           heroFile={heroFile}
@@ -567,6 +659,7 @@ export default function AdminDashboard() {
 
       {activeTab === "products" ? (
         <ProductsTab
+          key={productsKey}
           products={products}
           productForm={productForm}
           setProductForm={setProductForm}
@@ -593,6 +686,8 @@ export default function AdminDashboard() {
           setGalleryForm={setGalleryForm}
           galleryFile={galleryFile}
           setGalleryFile={setGalleryFile}
+          beforeFile={beforeFile}
+          setBeforeFile={setBeforeFile}
           saveGallery={saveGallery}
           saving={saving}
           editingGalleryId={editingGalleryId}
@@ -604,7 +699,7 @@ export default function AdminDashboard() {
       ) : null}
 
       {activeTab === "leads" ? (
-        <LeadsTab leads={leads} updateLeadStatus={updateLeadStatus} removeLead={removeLead} />
+        <LeadsTab leads={leads} saveLead={saveLead} openLead={setLeadId} />
       ) : null}
 
       {activeTab === "analytics" ? (

@@ -17,6 +17,9 @@ import Icon from "@/components/Icon";
 const STATUS = {
   new: ["Alındı", "info"],
   contacted: ["Görüşüldü", "warning"],
+  quoted: ["Teklif verildi", "warning"],
+  scheduled: ["Randevu", "info"],
+  lost: ["Kapatıldı", "info"],
   done: ["Tamamlandı", "success"],
 };
 

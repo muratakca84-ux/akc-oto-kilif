@@ -42,3 +42,11 @@ Panel › Toplu Yükleme: şablon indir, doldur, Excel + fotoğrafları (ya da Z
 - Çekirdek: `src/lib/bulk/` (sütunlar, okuma/eşleştirme, şablon). Test: `npm run test:toplu`.
 - Gelen dosyayı panelden önce denetleyip paketlemek: `node tools/toplu-urun.mjs <klasör>` (siteye yazmaz, `yuklemeye-hazir.zip` üretir, HEIC'i JPG yapar).
 - Yerel deneme: `cd tools/emu && firebase emulators:start --project demo-akc`, `node tools/emu/tohum.mjs`, `NEXT_PUBLIC_FIREBASE_EMULATOR=1 npx next dev --port 3190`.
+
+## Ana sayfa ve panel (2026-12-23)
+
+- **3D atölye** `src/components/home/atolye`: `seat3d.js` kodla modellenen koltuk (three.js, dış model yok), `Workshop.jsx` kaydırma + malzeme/renk seçimi. Bölüme yaklaşınca yüklenir; WebGL yoksa SVG koltuk, "hareketi azalt" açıkken durağan.
+- **Aracınızı seçin** `VehicleFinder.jsx`, **yatay galeri** `ScrollStrip.jsx`, **önce/sonra** `BeforeAfter.jsx` (galeri kaydında `beforeUrl` varsa görünür). Stiller `src/app/home.css`.
+- **Bölüm sırası** `src/lib/home-layout.js`, kayıt `settings/site.homeLayout`. Yeni bölüm: `HOME_SECTIONS` + `HomeClient.jsx` içindeki `sections`.
+- **Panel**: talepler liste/pano/takvim (`lead-model.js`, alanlar `quoteAmount`, `appointmentAt`, `adminNote`; durumlar new/contacted/quoted/scheduled/done/lost), ⌘K arama, yeni talep uyarısı (panel açıkken), malzeme/renk düzenleyici, canlı önizleme (`/?onizleme=1`, yalnız aynı kökten çerçevede, postMessage).
+- `adminNote` talep belgesinde durur; müşteri kendi talebini okuyabildiği için gizli bilgi yazılmaz.

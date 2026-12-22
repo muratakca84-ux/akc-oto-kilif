@@ -1,12 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { SITE_FALLBACK } from "@/lib/site-config";
+import LayoutEditor from "./LayoutEditor";
+import LivePreview from "./LivePreview";
+import MaterialsEditor from "./MaterialsEditor";
 import { Card, Field, ImagePicker, PageHead, SaveBar } from "./AdminUI";
 import { settingsLabels } from "./admin.constants";
 
-const SECTIONS = [
+export const SETTINGS_SECTIONS = [
   { key: "contact", label: "İletişim" },
   { key: "brand", label: "Marka & giriş" },
+  { key: "layout", label: "Sayfa düzeni" },
+  { key: "materials", label: "Malzeme ve renk" },
   { key: "content", label: "Bölüm metinleri" },
   { key: "lists", label: "Listeler & SSS" },
   { key: "footer", label: "Alt bilgi" },
@@ -15,14 +21,21 @@ const SECTIONS = [
 const CONTENT_GROUPS = [
   ["services", "Hizmetler"],
   ["material", "Neden biz"],
-  ["process", "Çalışma süreci"],
+  ["process", "3D atölye: süreç"],
+  ["fabrics", "3D atölye: malzeme ve renk"],
   ["gallery", "Galeri"],
   ["corporate", "Güvence (koyu bölüm)"],
   ["faq", "Sık sorulan sorular"],
   ["contact", "İletişim"],
 ];
 
+// Düzenlenen grubun önizlemede gösterileceği yer.
+const ANCHORS = { contact: "iletisim", materials: "malzeme", brand: "top", lists: "sss", footer: "iletisim" };
+const GROUP_ANCHORS = { services: "hizmetler", material: "neden", process: "atolye", fabrics: "malzeme", gallery: "galeri", corporate: "guvence", faq: "sss", contact: "iletisim" };
+
 export default function HomepageTab({
+  section,
+  setSection,
   settingsDraft,
   setSettingsDraft,
   saveSettings,
@@ -35,7 +48,7 @@ export default function HomepageTab({
   showcaseFile,
   setShowcaseFile,
 }) {
-  const [section, setSection] = useState("contact");
+  const [focus, setFocus] = useState("");
   const filesPending = Boolean(logoFile || heroFile || showcaseFile);
 
   const set = (key) => (event) => {
@@ -60,19 +73,37 @@ export default function HomepageTab({
       <PageHead title="Site ayarları" description="Ana sayfa metinleri, görseller ve iletişim bilgileri. Değişiklikler kaydedince sitede yayına alınır." />
 
       <div className="adm-segment adm-segment--scroll" role="tablist">
-        {SECTIONS.map((item) => (
+        {SETTINGS_SECTIONS.map((item) => (
           <button
             key={item.key}
             type="button"
             role="tab"
             aria-selected={section === item.key}
             className={section === item.key ? "is-active" : ""}
-            onClick={() => setSection(item.key)}
+            onClick={() => {
+              setSection(item.key);
+              setFocus("");
+            }}
           >
             {item.label}
           </button>
         ))}
       </div>
+
+      <div className="adm-with-preview">
+      <div className="adm-stack">
+      {section === "layout" ? (
+        <LayoutEditor value={settingsDraft.homeLayout} onChange={(value) => setValue("homeLayout", value)} onFocusSection={setFocus} />
+      ) : null}
+
+      {section === "materials" ? (
+        <MaterialsEditor
+          fabrics={settingsDraft.fabricOptions?.length ? settingsDraft.fabricOptions : SITE_FALLBACK.fabricOptions}
+          combos={settingsDraft.colorCombos?.length ? settingsDraft.colorCombos : SITE_FALLBACK.colorCombos}
+          setFabrics={(value) => setValue("fabricOptions", value)}
+          setCombos={(value) => setValue("colorCombos", value)}
+        />
+      ) : null}
 
       {section === "contact" ? (
         <Card title="İletişim bilgileri" description="Üst bar, iletişim bölümü, alt bilgi ve WhatsApp düğmelerinde kullanılır.">
@@ -136,7 +167,7 @@ export default function HomepageTab({
         <div className="adm-stack">
           {CONTENT_GROUPS.map(([prefix, title]) => (
             <Card key={prefix} title={title}>
-              <div className="adm-form">
+              <div className="adm-form" onFocus={() => setFocus(GROUP_ANCHORS[prefix])}>
                 {input(`${prefix}Eyebrow`)}
                 {input(`${prefix}Title`)}
                 {input(`${prefix}Text`, { wide: true, rows: 2 })}
@@ -168,6 +199,10 @@ export default function HomepageTab({
           </div>
         </Card>
       ) : null}
+
+      </div>
+      <LivePreview draft={settingsDraft} anchor={focus || ANCHORS[section] || ""} />
+      </div>
 
       <SaveBar dirty={settingsDirty || filesPending} saving={saving} onSave={() => saveSettings()} />
     </>

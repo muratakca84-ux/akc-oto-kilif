@@ -14,12 +14,18 @@ import Icon from "@/components/Icon";
 import ProductSection from "@/components/ProductSection";
 import GalleryLightbox from "@/components/home/GalleryLightbox";
 import LeadForm, { EMPTY_LEAD_FORM } from "@/components/home/LeadForm";
-import MaterialPicker from "@/components/home/MaterialPicker";
+import BeforeAfter from "@/components/home/BeforeAfter";
+import ScrollStrip from "@/components/home/ScrollStrip";
+import VehicleFinder from "@/components/home/VehicleFinder";
+import Workshop from "@/components/home/atolye/Workshop";
 import Reviews from "@/components/home/Reviews";
+import { resolveLayout } from "@/lib/home-layout";
 import { SERVICE_PAGES } from "@/lib/seo";
 import { getContact, SITE_FALLBACK } from "@/lib/site-config";
 import { webpSrc } from "@/lib/static-webp";
+import { usePreviewSettings } from "@/lib/use-preview-settings";
 import { useSiteSettings } from "@/lib/use-site-settings";
+import "@/app/home.css";
 
 const FALLBACK_GALLERY = [
   { title: "Siyah ve konyak deri kombinasyon", tag: "Binek", imageUrl: "/images/hero-premium-seat-covers.jpg" },
@@ -71,8 +77,10 @@ function isOptimizable(src) {
   return typeof src === "string" && (src.startsWith("/") || src.startsWith("https://firebasestorage.googleapis.com/"));
 }
 
-export default function HomeClient({ initialSettings, faqs: serverFaqs, products = [] }) {
-  const settings = useSiteSettings(initialSettings);
+export default function HomeClient({ initialSettings, faqs: serverFaqs, products = [], vehicles = [] }) {
+  const liveSettings = useSiteSettings(initialSettings);
+  // Panel › Site Ayarları önizlemesi: kaydedilmemiş taslak yalnız o çerçevede görünür.
+  const settings = usePreviewSettings() || liveSettings;
   const contact = getContact(settings);
   const [galleryItems, setGalleryItems] = useState([]);
   const [form, setForm] = useState(EMPTY_LEAD_FORM);
@@ -110,10 +118,16 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs, products
       (item) => item.imageUrl && !/logo/i.test(`${item.title || ""} ${item.imageUrl}`)
     );
     const seen = new Set();
-    return [...uploaded, ...FALLBACK_GALLERY]
+    // Yeterli gerçek iş yüklenince örnek görseller kendiliğinden çekilir.
+    return [...uploaded, ...(uploaded.length >= 4 ? [] : FALLBACK_GALLERY)]
       .filter((item) => (seen.has(item.imageUrl) ? false : seen.add(item.imageUrl)))
-      .slice(0, 7);
+      .slice(0, 12);
   }, [galleryItems]);
+  const comparisons = useMemo(() => galleryItems.filter((item) => item.imageUrl && item.beforeUrl).slice(0, 8), [galleryItems]);
+
+  function applyVehicle(vehicle) {
+    setForm((current) => ({ ...current, ...vehicle }));
+  }
 
   // Malzeme seçicisinden gelen seçimi teklif formunun mesajına ekler.
   function applyChoice(text) {
@@ -126,6 +140,251 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs, products
       return { ...current, message: rest ? `${text}\n${rest}` : `${text}\n` };
     });
   }
+
+  const sections = {
+    ozet: (
+      <section className="facts-band" aria-label="Öne çıkanlar">
+        <div className="container">
+          <ul className="facts" data-reveal="stagger">
+            {KEY_FACTS.map((item) => (
+              <li key={item.title}>
+                <strong>{item.title}</strong>
+                <span>{item.text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="vehicle-line">
+            <span>Hizmet verdiğimiz araçlar:</span> {vehicleGroups.join(" · ")}
+          </p>
+        </div>
+      </section>
+    ),
+    atolye: (
+      <Workshop settings={settings} steps={processSteps} onChoose={applyChoice} />
+    ),
+    hizmetler: (
+      <section id="hizmetler" className="section">
+        <div className="container">
+          <header className="section-head section-head--row" data-reveal>
+            <div>
+              <p className="eyebrow">{settings.servicesEyebrow}</p>
+              <h2>{settings.servicesTitle}</h2>
+            </div>
+            <p>{settings.servicesText}</p>
+          </header>
+
+          <ul className="service-list" data-reveal="stagger">
+            {SERVICE_PAGES.map((service) => (
+              <li key={service.slug}>
+                <Link className="service-row" href={`/hizmetler/${service.slug}`}>
+                  <span className="service-row-media">
+                    <Image src={webpSrc(service.image)} alt="" width={480} height={320} loading="lazy" sizes="(max-width: 980px) 45vw, 240px" />
+                  </span>
+                  <span className="service-row-title">{service.title}</span>
+                  <span className="service-row-text">{service.description}</span>
+                  <span className="service-row-arrow" aria-hidden="true">
+                    <Icon name="arrow" size={22} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    ),
+    urunler: (
+      <ProductSection title="Atölyeden modeller" text="Hazır fikirlerden başlayın; ölçü, renk ve dikiş aracınıza göre netleşir." products={products} />
+    ),
+    oncesonra: (
+      <BeforeAfter items={comparisons} />
+    ),
+    neden: (
+      <section className="section">
+        <div className="container split">
+          <figure className="split-media split-media--drift">
+            {isOptimizable(showcaseImage) ? (
+              <Image src={showcaseImage} alt="Oto koltuk kılıfında kontrast dikiş detayı" width={1400} height={933} loading="lazy" sizes="(max-width: 980px) 100vw, 50vw" />
+            ) : (
+              <img src={showcaseImage} alt="Oto koltuk kılıfında kontrast dikiş detayı" loading="lazy" width={1400} height={933} />
+            )}
+          </figure>
+          <div className="split-copy" data-reveal>
+            <p className="eyebrow">{settings.materialEyebrow}</p>
+            <h2>{settings.materialTitle}</h2>
+            <p>{settings.materialText}</p>
+            <ul className="check-list">
+              {advantages.map((item) => (
+                <li key={item}>
+                  <Icon name="check" size={18} />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <Link className="btn btn-outline" href="/urunler">
+              Ürünleri inceleyin <Icon name="arrow" size={18} />
+            </Link>
+          </div>
+        </div>
+      </section>
+    ),
+    galeri: (
+      <section id="galeri" className="section section--strip">
+        <ScrollStrip
+          count={gallery.length}
+          head={
+            <header className="section-head section-head--row" data-reveal>
+              <div>
+                <p className="eyebrow">{settings.galleryEyebrow}</p>
+                <h2>{settings.galleryTitle}</h2>
+              </div>
+              <p>{settings.galleryText}</p>
+            </header>
+          }
+        >
+          <GalleryLightbox items={gallery} strip />
+        </ScrollStrip>
+      </section>
+    ),
+    guvence: (
+      <section id="kurumsal" className="section section-leather">
+        <div className="container assurance">
+          <div className="assurance-copy" data-reveal>
+            <p className="eyebrow eyebrow--light">{settings.corporateEyebrow}</p>
+            <h2>{settings.corporateTitle}</h2>
+            <p>{settings.corporateText}</p>
+            <a className="btn btn-light" href={contact.whatsappHref()} target="_blank" rel="noreferrer">
+              Araç bilgisi gönderin <Icon name="arrow" size={18} />
+            </a>
+          </div>
+          <dl className="assurance-list" data-reveal="stagger">
+            {PROMISES.map((item) => (
+              <div key={item.title}>
+                <dt>{item.title}</dt>
+                <dd>{item.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+    ),
+    araclar: (
+      <section className="section section--tight" aria-labelledby="hub-title">
+        <div className="container">
+          <header className="section-head" data-reveal>
+            <p className="eyebrow">Aracınıza göre</p>
+            <h2 id="hub-title">Aracınız, ilçeniz, sorunuz.</h2>
+          </header>
+          <div className="related-grid" data-reveal="stagger">
+            {HUBS.map((item) => (
+              <Link key={item.href} className="related-card" href={item.href}>
+                <strong>{item.title}</strong>
+                <span>{item.text}</span>
+                <span className="link-arrow">
+                  {item.cta} <Icon name="arrow" size={16} />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+    ),
+    yorumlar: (
+      <Reviews settings={settings} />
+    ),
+    sss: (
+      <section id="sss" className="section">
+        <div className="container faq-layout">
+          <header className="section-head" data-reveal>
+            <p className="eyebrow">{settings.faqEyebrow}</p>
+            <h2>{settings.faqTitle}</h2>
+            <p>{settings.faqText}</p>
+            <a className="link-arrow" href={contact.phoneHref}>
+              <Icon name="phone" size={16} /> {contact.phoneDisplay}
+            </a>
+          </header>
+
+          <div className="faq-list" data-reveal="stagger">
+            {faqs.map((item) => (
+              <details key={item.q}>
+                <summary>
+                  {item.q}
+                  <Icon name="plus" size={18} />
+                </summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+    ),
+    iletisim: (
+      <section id="iletisim" className="section section-alt">
+        <div className="container contact-layout">
+          <div className="contact-info">
+            <p className="eyebrow">{settings.contactEyebrow}</p>
+            <h2>{settings.contactTitle}</h2>
+            <p>{settings.contactText}</p>
+
+            <ul className="contact-list">
+              <li>
+                <Icon name="phone" size={20} />
+                <div>
+                  <span>Telefon</span>
+                  <a href={contact.phoneHref}>{contact.phoneDisplay}</a>
+                </div>
+              </li>
+              <li>
+                <Icon name="whatsapp" size={20} />
+                <div>
+                  <span>WhatsApp</span>
+                  <a href={contact.whatsappHref()} target="_blank" rel="noreferrer">
+                    Mesaj gönderin
+                  </a>
+                </div>
+              </li>
+              <li>
+                <Icon name="mail" size={20} />
+                <div>
+                  <span>E-posta</span>
+                  <a href={contact.emailHref}>{contact.email}</a>
+                </div>
+              </li>
+              <li>
+                <Icon name="clock" size={20} />
+                <div>
+                  <span>Çalışma saatleri</span>
+                  <p>{contact.workingHours}</p>
+                </div>
+              </li>
+            </ul>
+
+            <div className="map-card">
+              <iframe
+                title={`${settings.businessName} konumu (Google Haritalar)`}
+                src={contact.mapEmbedUrl}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+              <div className="map-card-foot">
+                <p>
+                  <Icon name="pin" size={18} />
+                  {contact.address}
+                </p>
+                <a className="btn btn-outline btn-sm" href={contact.directionsUrl} target="_blank" rel="noreferrer">
+                  <Icon name="route" size={16} /> Yol tarifi
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <LeadForm form={form} setForm={setForm} />
+          </div>
+        </div>
+      </section>
+    ),
+  };
 
   return (
     <>
@@ -167,269 +426,18 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs, products
               </a>
             </div>
           </div>
-        </section>
-
-        <section className="facts-band" aria-label="Öne çıkanlar">
-          <div className="container">
-            <ul className="facts" data-reveal="stagger">
-              {KEY_FACTS.map((item) => (
-                <li key={item.title}>
-                  <strong>{item.title}</strong>
-                  <span>{item.text}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="vehicle-line">
-              <span>Hizmet verdiğimiz araçlar:</span> {vehicleGroups.join(" · ")}
-            </p>
+          <div className="container hero-finder">
+            <VehicleFinder vehicles={vehicles} contact={contact} onPick={applyVehicle} />
           </div>
         </section>
 
-        {/* HİZMETLER */}
-        <section id="hizmetler" className="section">
-          <div className="container">
-            <header className="section-head section-head--row" data-reveal>
-              <div>
-                <p className="eyebrow">{settings.servicesEyebrow}</p>
-                <h2>{settings.servicesTitle}</h2>
-              </div>
-              <p>{settings.servicesText}</p>
-            </header>
-
-            <ul className="service-list" data-reveal="stagger">
-              {SERVICE_PAGES.map((service) => (
-                <li key={service.slug}>
-                  <Link className="service-row" href={`/hizmetler/${service.slug}`}>
-                    <span className="service-row-media">
-                      <Image src={webpSrc(service.image)} alt="" width={480} height={320} loading="lazy" sizes="(max-width: 980px) 45vw, 240px" />
-                    </span>
-                    <span className="service-row-title">{service.title}</span>
-                    <span className="service-row-text">{service.description}</span>
-                    <span className="service-row-arrow" aria-hidden="true">
-                      <Icon name="arrow" size={22} />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <ProductSection title="Atölyeden modeller" text="Hazır fikirlerden başlayın; ölçü, renk ve dikiş aracınıza göre netleşir." products={products} />
-
-        {/* ARAÇ / BÖLGE / REHBER */}
-        <section className="section section--tight" aria-labelledby="hub-title">
-          <div className="container">
-            <header className="section-head" data-reveal>
-              <p className="eyebrow">Aracınıza göre</p>
-              <h2 id="hub-title">Aracınız, ilçeniz, sorunuz.</h2>
-            </header>
-            <div className="related-grid" data-reveal="stagger">
-              {HUBS.map((item) => (
-                <Link key={item.href} className="related-card" href={item.href}>
-                  <strong>{item.title}</strong>
-                  <span>{item.text}</span>
-                  <span className="link-arrow">
-                    {item.cta} <Icon name="arrow" size={16} />
-                  </span>
-                </Link>
-              ))}
+        {resolveLayout(settings.homeLayout)
+          .filter((item) => item.on)
+          .map((item) => (
+            <div key={item.id} className="home-block" data-bolum={item.id}>
+              {sections[item.id]}
             </div>
-          </div>
-        </section>
-
-        {/* MALZEME VE RENK */}
-        <section id="malzeme" className="section section-alt">
-          <div className="container">
-            <header className="section-head section-head--row" data-reveal>
-              <div>
-                <p className="eyebrow">{settings.fabricsEyebrow}</p>
-                <h2>{settings.fabricsTitle}</h2>
-              </div>
-              <p>{settings.fabricsText}</p>
-            </header>
-            <MaterialPicker settings={settings} onChoose={applyChoice} />
-          </div>
-        </section>
-
-        {/* NEDEN AKC */}
-        <section className="section">
-          <div className="container split">
-            <figure className="split-media" data-reveal>
-              {isOptimizable(showcaseImage) ? (
-                <Image src={showcaseImage} alt="Oto koltuk kılıfında kontrast dikiş detayı" width={1400} height={933} loading="lazy" sizes="(max-width: 980px) 100vw, 50vw" />
-              ) : (
-                <img src={showcaseImage} alt="Oto koltuk kılıfında kontrast dikiş detayı" loading="lazy" width={1400} height={933} />
-              )}
-            </figure>
-            <div className="split-copy" data-reveal>
-              <p className="eyebrow">{settings.materialEyebrow}</p>
-              <h2>{settings.materialTitle}</h2>
-              <p>{settings.materialText}</p>
-              <ul className="check-list">
-                {advantages.map((item) => (
-                  <li key={item}>
-                    <Icon name="check" size={18} />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <Link className="btn btn-outline" href="/urunler">
-                Ürünleri inceleyin <Icon name="arrow" size={18} />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* SÜREÇ */}
-        <section id="surec" className="section section-alt">
-          <div className="container">
-            <header className="section-head" data-reveal>
-              <p className="eyebrow">{settings.processEyebrow}</p>
-              <h2>{settings.processTitle}</h2>
-              <p>{settings.processText}</p>
-            </header>
-
-            <ol className="steps" data-reveal="stagger">
-              {processSteps.map((step) => (
-                <li key={step}>
-                  <p>{step}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* GALERİ */}
-        <section id="galeri" className="section">
-          <div className="container">
-            <header className="section-head section-head--row" data-reveal>
-              <div>
-                <p className="eyebrow">{settings.galleryEyebrow}</p>
-                <h2>{settings.galleryTitle}</h2>
-              </div>
-              <p>{settings.galleryText}</p>
-            </header>
-            <GalleryLightbox items={gallery} />
-          </div>
-        </section>
-
-        {/* GÜVENCE */}
-        <section id="kurumsal" className="section section-leather">
-          <div className="container assurance">
-            <div className="assurance-copy" data-reveal>
-              <p className="eyebrow eyebrow--light">{settings.corporateEyebrow}</p>
-              <h2>{settings.corporateTitle}</h2>
-              <p>{settings.corporateText}</p>
-              <a className="btn btn-light" href={contact.whatsappHref()} target="_blank" rel="noreferrer">
-                Araç bilgisi gönderin <Icon name="arrow" size={18} />
-              </a>
-            </div>
-            <dl className="assurance-list" data-reveal="stagger">
-              {PROMISES.map((item) => (
-                <div key={item.title}>
-                  <dt>{item.title}</dt>
-                  <dd>{item.text}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
-        <Reviews settings={settings} />
-
-        {/* SSS */}
-        <section id="sss" className="section">
-          <div className="container faq-layout">
-            <header className="section-head" data-reveal>
-              <p className="eyebrow">{settings.faqEyebrow}</p>
-              <h2>{settings.faqTitle}</h2>
-              <p>{settings.faqText}</p>
-              <a className="link-arrow" href={contact.phoneHref}>
-                <Icon name="phone" size={16} /> {contact.phoneDisplay}
-              </a>
-            </header>
-
-            <div className="faq-list" data-reveal="stagger">
-              {faqs.map((item) => (
-                <details key={item.q}>
-                  <summary>
-                    {item.q}
-                    <Icon name="plus" size={18} />
-                  </summary>
-                  <p>{item.a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* İLETİŞİM */}
-        <section id="iletisim" className="section section-alt">
-          <div className="container contact-layout">
-            <div className="contact-info">
-              <p className="eyebrow">{settings.contactEyebrow}</p>
-              <h2>{settings.contactTitle}</h2>
-              <p>{settings.contactText}</p>
-
-              <ul className="contact-list">
-                <li>
-                  <Icon name="phone" size={20} />
-                  <div>
-                    <span>Telefon</span>
-                    <a href={contact.phoneHref}>{contact.phoneDisplay}</a>
-                  </div>
-                </li>
-                <li>
-                  <Icon name="whatsapp" size={20} />
-                  <div>
-                    <span>WhatsApp</span>
-                    <a href={contact.whatsappHref()} target="_blank" rel="noreferrer">
-                      Mesaj gönderin
-                    </a>
-                  </div>
-                </li>
-                <li>
-                  <Icon name="mail" size={20} />
-                  <div>
-                    <span>E-posta</span>
-                    <a href={contact.emailHref}>{contact.email}</a>
-                  </div>
-                </li>
-                <li>
-                  <Icon name="clock" size={20} />
-                  <div>
-                    <span>Çalışma saatleri</span>
-                    <p>{contact.workingHours}</p>
-                  </div>
-                </li>
-              </ul>
-
-              <div className="map-card">
-                <iframe
-                  title={`${settings.businessName} konumu (Google Haritalar)`}
-                  src={contact.mapEmbedUrl}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  allowFullScreen
-                />
-                <div className="map-card-foot">
-                  <p>
-                    <Icon name="pin" size={18} />
-                    {contact.address}
-                  </p>
-                  <a className="btn btn-outline btn-sm" href={contact.directionsUrl} target="_blank" rel="noreferrer">
-                    <Icon name="route" size={16} /> Yol tarifi
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <div className="card">
-              <LeadForm form={form} setForm={setForm} />
-            </div>
-          </div>
-        </section>
+          ))}
       </main>
 
       <SiteFooter />

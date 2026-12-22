@@ -27,6 +27,9 @@ export default function AdminShell({
   handleLogout,
   toast,
   dismissToast,
+  openPalette,
+  alerts,
+  overlays,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const displayName = adminProfile?.displayName || adminProfile?.name || adminProfile?.email || "Yönetici";
@@ -103,6 +106,17 @@ export default function AdminShell({
             <span>{active.group}</span>
             <h1>{active.label}</h1>
           </div>
+          <button type="button" className="adm-search-btn" onClick={openPalette} aria-label="Panelde ara">
+            <AdminIcon name="search" size={16} />
+            <span className="adm-hide-sm">Ara</span>
+            <kbd className="adm-hide-sm">⌘K</kbd>
+          </button>
+          {alerts?.permission === "default" ? (
+            <button type="button" className="adm-btn adm-btn--ghost" onClick={alerts.enable} title="Panel açıkken yeni talep gelince bilgisayar bildirimi göster">
+              <AdminIcon name="bell" size={16} />
+              <span className="adm-hide-sm">Bildirim aç</span>
+            </button>
+          ) : null}
           <Link className="adm-btn adm-btn--secondary" href="/" target="_blank" rel="noreferrer">
             <AdminIcon name="external" size={16} />
             <span className="adm-hide-sm">Siteyi görüntüle</span>
@@ -111,6 +125,8 @@ export default function AdminShell({
 
         <main className="adm-content">{children}</main>
       </div>
+
+      {overlays}
 
       {toast ? (
         <div className={`adm-toast adm-toast--${toast.tone}`} role="status" aria-live="polite">

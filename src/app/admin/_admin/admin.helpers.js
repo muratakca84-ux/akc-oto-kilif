@@ -46,6 +46,26 @@ export function buildDraft(settings = defaultSettings) {
   };
 }
 
+/** Taslaktaki satır listelerini sitenin okuduğu dizilere çevirir. */
+export function draftToSettings(draft) {
+  const { vehicleGroupsText, advantagesText, processStepsText, faqsText, ...rest } = draft;
+  return {
+    ...rest,
+    vehicleGroups: textToArray(vehicleGroupsText),
+    advantages: textToArray(advantagesText),
+    processSteps: textToArray(processStepsText),
+    faqs: textToFaqs(faqsText),
+  };
+}
+
+/** Firebase izin hatasını anlaşılır hale getirir. */
+export function errorText(error, fallback) {
+  if (/permission|insufficient|unauthorized/i.test(`${error?.code} ${error?.message}`)) {
+    return "Firebase kuralları bu işleme izin vermiyor. Firestore ve Storage kurallarında yönetici yazma izni kontrol edilmeli.";
+  }
+  return error?.message || fallback;
+}
+
 export function formatDate(value) {
   if (!value) return "—";
   try {

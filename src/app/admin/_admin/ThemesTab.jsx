@@ -1,6 +1,7 @@
 "use client";
 
 import { Card, Field, PageHead, SaveBar } from "./AdminUI";
+import LivePreview from "./LivePreview";
 import { defaultThemeState, themePresets } from "@/lib/theme";
 
 const COLOR_FIELDS = [
@@ -103,6 +104,8 @@ export default function ThemesTab({ settingsDraft, setSettingsDraft, saveSetting
           <ThemePreview colors={draftColors} />
         </div>
       </Card>
+
+      <LivePreview draft={settingsDraft} />
 
       <SaveBar dirty={settingsDirty} saving={saving} onSave={() => saveSettings()} label="Temayı kaydet" />
     </>

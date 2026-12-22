@@ -45,6 +45,7 @@ export default function SiteHeader() {
 
   return (
     <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
+      <span className="scroll-thread" aria-hidden="true" />
       <div className="navbar">
         <div className="container navbar-inner">
           <Link className="brand" href="/" aria-label={`${settings.businessName} ana sayfa`}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import Icon from "@/components/Icon";
 import { trackEvent } from "@/lib/analytics";
 import { SITE_FALLBACK } from "@/lib/site-config";
@@ -11,7 +11,7 @@ function validList(value, fallback, keys) {
 }
 
 /** Seçilen malzeme ve renklerle çizilen önden koltuk görünümü (temsili). */
-function SeatPreview({ combo, texture }) {
+export function SeatPreview({ combo, texture }) {
   const uid = useId().replace(/:/g, "");
   const pattern = `tex-${uid}`;
   const backMask = `stitch-back-${uid}`;
@@ -78,18 +78,28 @@ function SeatPreview({ combo, texture }) {
   );
 }
 
-/**
- * Malzeme ve renk seçici. Seçim, teklif formunun mesajına eklenir (onChoose).
- * Seçenekler settings/site → fabricOptions / colorCombos alanlarından gelir.
- */
-export default function MaterialPicker({ settings, onChoose }) {
-  const fabrics = validList(settings.fabricOptions, SITE_FALLBACK.fabricOptions, ["id", "name"]);
-  const combos = validList(settings.colorCombos, SITE_FALLBACK.colorCombos, ["id", "name", "body", "insert", "stitch"]);
-  const [fabricId, setFabricId] = useState(fabrics[0].id);
-  const [comboId, setComboId] = useState(combos[0].id);
+/** Seçili malzeme ve renk. Seçenekler settings/site → fabricOptions / colorCombos alanlarından gelir. */
+export function useMaterialChoice(settings) {
+  const fabrics = useMemo(() => validList(settings.fabricOptions, SITE_FALLBACK.fabricOptions, ["id", "name"]), [settings.fabricOptions]);
+  const combos = useMemo(
+    () => validList(settings.colorCombos, SITE_FALLBACK.colorCombos, ["id", "name", "body", "insert", "stitch"]),
+    [settings.colorCombos]
+  );
+  const [fabricId, setFabricId] = useState("");
+  const [comboId, setComboId] = useState("");
+  return {
+    fabrics,
+    combos,
+    fabric: fabrics.find((item) => item.id === fabricId) || fabrics[0],
+    combo: combos.find((item) => item.id === comboId) || combos[0],
+    setFabricId,
+    setComboId,
+  };
+}
 
-  const fabric = fabrics.find((item) => item.id === fabricId) || fabrics[0];
-  const combo = combos.find((item) => item.id === comboId) || combos[0];
+/** Malzeme ve renk düğmeleri. Seçim, teklif formunun mesajına eklenir (onChoose). */
+export default function MaterialControls({ settings, choice, onChoose }) {
+  const { fabrics, combos, fabric, combo, setFabricId, setComboId } = choice;
 
   function choose() {
     trackEvent("material_pick", { material: fabric.name, color: combo.name });
@@ -97,73 +107,63 @@ export default function MaterialPicker({ settings, onChoose }) {
   }
 
   return (
-    <div className="picker">
-      <div className="picker-stage" data-reveal>
-        <SeatPreview combo={combo} texture={fabric.texture} />
-        <p className="picker-caption">
-          <strong>{fabric.name}</strong>
-          <span>{combo.name}</span>
-        </p>
-      </div>
-
-      <div className="picker-controls" data-reveal>
-        <fieldset className="picker-group">
-          <legend>Malzeme</legend>
-          <div className="picker-fabrics">
-            {fabrics.map((item) => (
-              <label key={item.id} className={`picker-fabric ${item.id === fabric.id ? "is-active" : ""}`}>
-                <input
-                  type="radio"
-                  name="fabric"
-                  value={item.id}
-                  checked={item.id === fabric.id}
-                  onChange={() => setFabricId(item.id)}
-                />
-                <span>{item.name}</span>
-              </label>
-            ))}
-          </div>
-          <p className="picker-text">{fabric.text}</p>
-          {Array.isArray(fabric.traits) && fabric.traits.length ? (
-            <ul className="picker-traits">
-              {fabric.traits.map((trait) => (
-                <li key={trait}>
-                  <Icon name="check" size={16} /> {trait}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </fieldset>
-
-        <fieldset className="picker-group">
-          <legend>Renk kombinasyonu</legend>
-          <div className="picker-swatches">
-            {combos.map((item) => (
-              <label key={item.id} className={`swatch ${item.id === combo.id ? "is-active" : ""}`} title={item.name}>
-                <input
-                  type="radio"
-                  name="color"
-                  value={item.id}
-                  checked={item.id === combo.id}
-                  onChange={() => setComboId(item.id)}
-                />
-                <span className="swatch-chip" aria-hidden="true">
-                  <span style={{ background: item.body }} />
-                  <span style={{ background: item.insert }} />
-                  <i style={{ borderColor: item.stitch }} />
-                </span>
-                <span className="swatch-name">{item.name}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <div className="picker-actions">
-          <a className="btn btn-primary" href="#iletisim" onClick={choose}>
-            Bu seçimle teklif isteyin <Icon name="arrow" size={18} />
-          </a>
-          <p className="picker-note">{settings.fabricsNote || SITE_FALLBACK.fabricsNote}</p>
+    <div className="picker-controls">
+      <fieldset className="picker-group">
+        <legend>Malzeme</legend>
+        <div className="picker-fabrics">
+          {fabrics.map((item) => (
+            <label key={item.id} className={`picker-fabric ${item.id === fabric.id ? "is-active" : ""}`}>
+              <input
+                type="radio"
+                name="fabric"
+                value={item.id}
+                checked={item.id === fabric.id}
+                onChange={() => setFabricId(item.id)}
+              />
+              <span>{item.name}</span>
+            </label>
+          ))}
         </div>
+        <p className="picker-text">{fabric.text}</p>
+        {Array.isArray(fabric.traits) && fabric.traits.length ? (
+          <ul className="picker-traits">
+            {fabric.traits.map((trait) => (
+              <li key={trait}>
+                <Icon name="check" size={16} /> {trait}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </fieldset>
+
+      <fieldset className="picker-group">
+        <legend>Renk kombinasyonu</legend>
+        <div className="picker-swatches">
+          {combos.map((item) => (
+            <label key={item.id} className={`swatch ${item.id === combo.id ? "is-active" : ""}`} title={item.name}>
+              <input
+                type="radio"
+                name="color"
+                value={item.id}
+                checked={item.id === combo.id}
+                onChange={() => setComboId(item.id)}
+              />
+              <span className="swatch-chip" aria-hidden="true">
+                <span style={{ background: item.body }} />
+                <span style={{ background: item.insert }} />
+                <i style={{ borderColor: item.stitch }} />
+              </span>
+              <span className="swatch-name">{item.name}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="picker-actions">
+        <a className="btn btn-primary" href="#iletisim" onClick={choose}>
+          Bu seçimle teklif isteyin <Icon name="arrow" size={18} />
+        </a>
+        <p className="picker-note">{settings.fabricsNote || SITE_FALLBACK.fabricsNote}</p>
       </div>
     </div>
   );

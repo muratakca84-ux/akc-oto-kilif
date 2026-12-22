@@ -16,7 +16,7 @@ function captionOf(item) {
  * Yerel <dialog>: Esc ile kapanır, odak içeride kalır; ←/→ ile gezilir,
  * kapanınca odak tıklanan görsele döner.
  */
-export default function GalleryLightbox({ items }) {
+export default function GalleryLightbox({ items, strip = false }) {
   const dialogRef = useRef(null);
   const triggerRefs = useRef([]);
   const [active, setActive] = useState(-1);
@@ -64,7 +64,7 @@ export default function GalleryLightbox({ items }) {
 
   return (
     <>
-      <div className="gallery-grid" data-reveal="stagger">
+      <div className={strip ? "gallery-strip" : "gallery-grid"} data-reveal={strip ? undefined : "stagger"}>
         {items.map((item, index) => {
           const caption = captionOf(item);
           const alt = caption || `AKC Oto Kılıf uygulama örneği ${index + 1}`;

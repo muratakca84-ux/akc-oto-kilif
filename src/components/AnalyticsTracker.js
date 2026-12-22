@@ -55,6 +55,7 @@ export default function AnalyticsTracker() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (consent !== "granted") return;
+    if (window.self !== window.top) return; // panel önizlemesi ziyaret sayılmaz
     if (isLocalhost() && !TRACK_LOCALHOST) return;
 
     const sessionKey = `akc-pageview-${path}`;

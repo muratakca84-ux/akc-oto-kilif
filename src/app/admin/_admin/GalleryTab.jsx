@@ -11,6 +11,8 @@ export default function GalleryTab({
   setGalleryForm,
   galleryFile,
   setGalleryFile,
+  beforeFile,
+  setBeforeFile,
   saveGallery,
   saving,
   editingGalleryId,
@@ -26,7 +28,7 @@ export default function GalleryTab({
     <>
       <PageHead
         title="Galeri"
-        description="Ana sayfadaki “Uygulamalar” bölümünde sıralamaya göre ilk 6 yayındaki görsel gösterilir."
+        description="Ana sayfadaki “Uygulamalar” bölümünde ilk 12 yayındaki görsel kayar. “Önce” fotoğrafı da eklenen işler ayrıca önce/sonra karşılaştırmasında çıkar."
       />
 
       <div className="adm-grid adm-grid--side">
@@ -48,6 +50,14 @@ export default function GalleryTab({
               file={galleryFile}
               onFileChange={setGalleryFile}
               hint="Yatay (4:3) fotoğraflar en iyi sonucu verir."
+            />
+            <ImagePicker
+              label="Önce fotoğrafı (isteğe bağlı)"
+              url={galleryForm.beforeUrl}
+              onUrlChange={(value) => update("beforeUrl", value)}
+              file={beforeFile}
+              onFileChange={setBeforeFile}
+              hint="Aynı koltuğun kılıftan önceki hali. Aynı açıdan çekilirse karşılaştırma daha iyi durur."
             />
             <Field label="Başlık *" hint="Görselin altında yazar. Örn. “Siyah deri, kırmızı dikiş”">
               <input
@@ -99,6 +109,7 @@ export default function GalleryTab({
                       <strong title={item.title}>{item.title || "Başlıksız"}</strong>
                       <small>
                         {item.tag || "—"} · Sıra {item.sortOrder ?? "—"}
+                        {item.beforeUrl ? " · Önce/sonra" : ""}
                       </small>
                     </div>
                     <div className="adm-gallery-actions">
