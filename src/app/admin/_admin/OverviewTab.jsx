@@ -1,106 +1,207 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import AdminIcon from "./AdminIcon";
-import { Card, Empty, PageHead, Stat } from "./AdminUI";
-import { formatDate } from "./admin.helpers";
-import DayChart from "./DayChart";
-import { dayKey, formatDay, formatMoney, formatTime, isOpenLead, LEAD_STATUS, statusOf, toDate } from "./lead-model";
+import { Card } from "./AdminUI";
+import { formatDay, formatMoney, formatTime, LEAD_STATUS, waitText } from "./lead-model";
+import { useMinute } from "./live-hooks";
+import { AreaChart, Bars, Clock, Count, Ring } from "./live-ui";
+import { buildStats, leadLook, siteHealth } from "./overview-data";
+import SeatStage from "./SeatStage";
 
-const DAY = 86400000;
+const SERIES = [
+  ["leads", "Talep", "talep"],
+  ["visits", "Ziyaret", "sayfa görüntüleme"],
+];
 
-function top(list) {
-  const map = new Map();
-  list.filter(Boolean).forEach((item) => map.set(item, (map.get(item) || 0) + 1));
-  return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+function greeting(hour) {
+  if (hour < 5) return "İyi geceler";
+  if (hour < 12) return "Günaydın";
+  if (hour < 18) return "İyi günler";
+  return "İyi akşamlar";
 }
 
-function Bars({ items, empty }) {
-  if (!items.length) return <p className="adm-muted">{empty}</p>;
+/** Günün tek cümlelik özeti. */
+function daySummary(stats, newLeads) {
+  if (stats.late) return `${stats.late} talep 24 saatten uzun süredir cevap bekliyor. Önce onlara dönün.`;
+  if (newLeads) return `${newLeads} yeni talep dönüş bekliyor.`;
+  if (stats.todayAppointments.length) return `Bugün ${stats.todayAppointments.length} randevu var, ilki ${formatTime(stats.todayAppointments[0].date)}.`;
+  if (stats.today.visits) return `Bekleyen iş yok. Bugün siteye ${stats.today.visits} kez bakıldı.`;
+  return "Bekleyen iş yok. Yeni talep gelince burada göreceksiniz.";
+}
+
+function Spark({ values }) {
+  const max = Math.max(1, ...values);
   return (
-    <ul className="adm-bars">
-      {items.map(([label, count]) => (
-        <li key={label}>
-          <span className="adm-truncate">{label}</span>
-          <strong>{count}</strong>
-          <i style={{ width: `${(count / items[0][1]) * 100}%` }} />
-        </li>
+    <span className="adm-spark" aria-hidden="true">
+      {values.map((value, index) => (
+        <i key={index} style={{ height: `${8 + (value / max) * 92}%`, "--n": index }} className={value ? "" : "is-zero"} />
       ))}
-    </ul>
+    </span>
   );
 }
 
-export default function OverviewTab({ counts, leads, products, settings, setActiveTab, openSettings, openLead }) {
-  const recentLeads = leads.slice(0, 6);
-  const missingImage = products.filter((item) => !item.imageUrl).length;
-  const passive = counts.products - counts.activeProducts;
+export default function OverviewTab({ counts, leads, products, galleryItems, visits, visitAccess, settings, userName, setActiveTab, openSettings, openLead, openLive, liveOpen }) {
+  const now = useMinute();
+  const [series, setSeries] = useState("leads");
+  const stats = useMemo(() => buildStats({ leads, visits, products, now }), [leads, visits, products, now]);
+  const health = useMemo(() => siteHealth({ settings, products, galleryItems }), [settings, products, galleryItems]);
+  const look = useMemo(() => leadLook(leads[0], settings), [leads, settings]);
+  const done = health.filter((item) => item.ok).length;
+  const [, , unit] = SERIES.find(([key]) => key === series);
+  const total = stats.days.reduce((sum, item) => sum + item[series], 0);
+  const maxStage = Math.max(1, ...stats.stages.map((item) => item.count));
 
-  const stats = useMemo(() => {
-    const now = new Date();
-    const open = leads.filter(isOpenLead);
-    const today = dayKey(now);
-    return {
-      late: leads.filter((lead) => statusOf(lead) === "new" && toDate(lead.createdAt) && now - toDate(lead.createdAt) > DAY),
-      quoted: open.reduce((sum, lead) => sum + (Number(lead.quoteAmount) || 0), 0),
-      quotedCount: open.filter((lead) => Number(lead.quoteAmount) > 0).length,
-      upcoming: open
-        .map((lead) => ({ lead, date: toDate(lead.appointmentAt) }))
-        .filter((item) => item.date && dayKey(item.date) >= today)
-        .sort((a, b) => a.date - b.date)
-        .slice(0, 4),
-      vehicles: top(leads.map((lead) => [lead.vehicleBrand, lead.vehicleModel].filter(Boolean).join(" ") || lead.vehicle)),
-      materials: top(leads.map((lead) => /^Malzeme:\s*(.+)$/m.exec(lead.message || "")?.[1].trim())),
-      dates: leads.map((lead) => lead.createdAt),
-    };
-  }, [leads]);
-
-  const tasks = [
-    stats.late.length > 0 && { text: `${stats.late.length} talep 24 saattir cevap bekliyor`, tab: "leads", tone: "alert" },
-    counts.newLeads > 0 && {
-      text: `${counts.newLeads} yeni talep dönüş bekliyor`,
-      tab: "leads",
-      tone: "alert",
-    },
-    missingImage > 0 && { text: `${missingImage} ürünün görseli yok`, tab: "products", tone: "warn" },
-    settings.workingHours && !/\d{1,2}[:.]\d{2}/.test(settings.workingHours) && { text: "Çalışma saatlerinde saat yazmıyor", settings: "contact", tone: "warn" },
-    counts.activeGallery < 3 && { text: "Galeride 3'ten az yayında görsel var", tab: "gallery", tone: "warn" },
-  ].filter(Boolean);
+  const metrics = [
+    { key: "open", label: "Açık talep", value: counts.openLeads, note: `${counts.newLeads} yeni`, spark: stats.days.map((item) => item.leads), tab: "leads" },
+    visitAccess === "restricted"
+      ? { key: "product", label: "Yayındaki ürün", value: counts.activeProducts, note: `${counts.products} toplam`, tab: "products" }
+      : { key: "visit", label: "Bugünkü ziyaret", value: stats.today.visits, note: `dün ${stats.yesterday.visits}`, spark: stats.days.map((item) => item.visits), tab: "analytics" },
+    { key: "quote", label: "Bekleyen teklif", value: stats.quoted, format: formatMoney, note: `${stats.quotedCount} açık teklif`, tab: "leads" },
+    { key: "date", label: "Yaklaşan randevu", value: stats.appointments.length, note: stats.appointments[0] ? `${formatDay(stats.appointments[0].date)}, ${formatTime(stats.appointments[0].date)}` : "takvim boş", tab: "leads" },
+  ];
 
   return (
-    <>
-      <PageHead title="Genel bakış" description="Talepler, katalog ve site içeriğinin güncel durumu." />
+    <div className="adm-over">
+      <section className="adm-hero">
+        <div className="adm-hero-copy">
+          <p className="adm-hero-date">
+            <Clock />
+            {new Date(now).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" })}
+          </p>
+          <h2>
+            {greeting(new Date(now).getHours())}
+            {userName ? `, ${userName}` : ""}.
+          </h2>
+          <p className="adm-hero-text">{daySummary(stats, counts.newLeads)}</p>
+          <div className="adm-row">
+            <button type="button" className="adm-btn adm-hero-live" onClick={openLive}>
+              <AdminIcon name="screen" /> Canlı ekranı aç
+            </button>
+            <button type="button" className="adm-btn adm-hero-ghost" onClick={() => setActiveTab("leads")}>
+              Talepler
+            </button>
+          </div>
+        </div>
+        {liveOpen ? null : <SeatStage look={look} />}
+        <p className="adm-hero-look">{leads[0] ? `Son talep: ${look.label}` : look.label}</p>
+      </section>
 
-      <div className="adm-stats">
-        <Stat label="Açık talep" value={counts.openLeads} note={`${counts.newLeads} yeni`} tone={counts.newLeads ? "accent" : ""} />
-        <Stat label="Yayındaki ürün" value={counts.activeProducts} note={`${passive} pasif · ${counts.products} toplam`} />
-        <Stat label="Bekleyen teklif tutarı" value={formatMoney(stats.quoted)} note={`${stats.quotedCount} açık teklif`} />
-        <Stat label="Galeri görseli" value={counts.activeGallery} note={`${counts.gallery} toplam`} />
+      <div className="adm-metrics">
+        {metrics.map((item, index) => (
+          <button key={item.key} type="button" className="adm-metric" style={{ "--n": index }} onClick={() => setActiveTab(item.tab)}>
+            <span>{item.label}</span>
+            <strong>
+              <Count value={item.value} format={item.format} />
+            </strong>
+            <small>{item.note}</small>
+            {item.spark ? <Spark values={item.spark} /> : null}
+          </button>
+        ))}
       </div>
 
       <div className="adm-grid adm-grid--main">
-        <Card title="Gelen talepler">
-          <DayChart dates={stats.dates} unit="talep" />
-        </Card>
         <Card
-          title="Yaklaşan randevular"
+          title="Son 14 gün"
           actions={
-            <button type="button" className="adm-btn adm-btn--ghost adm-btn--sm" onClick={() => setActiveTab("leads")}>
-              Takvim <AdminIcon name="arrow" size={16} />
-            </button>
+            visitAccess === "restricted" ? null : (
+              <div className="adm-segment" role="group" aria-label="Grafik verisi">
+                {SERIES.map(([key, label]) => (
+                  <button key={key} type="button" aria-pressed={series === key} className={series === key ? "is-active" : ""} onClick={() => setSeries(key)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )
           }
         >
-          {stats.upcoming.length === 0 ? (
-            <p className="adm-muted">Randevu yok. Talebi açıp tarih girince burada listelenir.</p>
-          ) : (
-            <ul className="adm-tasks">
-              {stats.upcoming.map(({ lead, date }) => (
-                <li key={lead.id}>
-                  <button type="button" onClick={() => openLead(lead.id)}>
-                    <AdminIcon name="calendar" size={16} />
-                    <span>
-                      <strong>{lead.name || "İsimsiz"}</strong> {formatDay(date)}, {formatTime(date)}
-                    </span>
+          <p className="adm-area-total">
+            <strong>
+              <Count value={total} />
+            </strong>{" "}
+            {unit}
+          </p>
+          <AreaChart unit={unit} data={stats.days.map((item) => ({ key: item.key, date: item.date, value: item[series] }))} />
+          {series === "visits" ? <p className="adm-hint">Yalnız çerez izni veren ziyaretçiler sayılır.</p> : null}
+        </Card>
+
+        <Card title="Site hazırlığı" description={done === health.length ? "Her şey tamam." : "Eksikleri tamamladıkça halka dolar."}>
+          <div className="adm-health">
+            <Ring value={done / health.length} size={116}>
+              <strong>
+                {done}/{health.length}
+              </strong>
+            </Ring>
+            <ul>
+              {[...health]
+                .sort((a, b) => a.ok - b.ok)
+                .map((item) => (
+                  <li key={item.label} className={item.ok ? "is-ok" : ""}>
+                    <button type="button" onClick={() => (item.settings ? openSettings(item.settings) : setActiveTab(item.tab))}>
+                      <i>{item.ok ? <AdminIcon name="check" size={12} /> : null}</i>
+                      <span>{item.label}</span>
+                      {item.ok ? null : <small>{item.note || "Ekle"}</small>}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </Card>
+      </div>
+
+      <Card title="Talepten teslime">
+        <ol className="adm-pipe">
+          {stats.stages.map((item, index) => (
+            <li key={item.status} style={{ "--n": index, "--v": item.count / maxStage }}>
+              <button type="button" onClick={() => setActiveTab("leads")}>
+                <strong>
+                  <Count value={item.count} />
+                </strong>
+                <span>{LEAD_STATUS[item.status].label}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </Card>
+
+      <div className="adm-grid adm-grid--main">
+        <Card title="Bu haftanın randevuları">
+          <ol className="adm-week">
+            {stats.week.map((day, index) => (
+              <li key={day.key} className={index ? "" : "is-today"}>
+                <span>{index ? day.date.toLocaleDateString("tr-TR", { weekday: "short" }) : "Bugün"}</span>
+                <strong>{day.date.getDate()}</strong>
+                {day.items.slice(0, 3).map(({ lead, date }) => (
+                  <button key={lead.id} type="button" onClick={() => openLead(lead.id)} title={lead.vehicle}>
+                    <b>{formatTime(date)}</b> {lead.name || "İsimsiz"}
                   </button>
+                ))}
+                {day.items.length > 3 ? <small>+{day.items.length - 3}</small> : null}
+              </li>
+            ))}
+          </ol>
+          {stats.appointments.length ? null : <p className="adm-muted">Bir talebi açıp randevu tarihi girince bu haftaya düşer.</p>}
+        </Card>
+
+        <Card title="Canlı akış">
+          {stats.feed.length === 0 ? (
+            <p className="adm-muted">Talep geldikçe ve site gezildikçe burada akar.</p>
+          ) : (
+            <ul className="adm-feed">
+              {stats.feed.slice(0, 7).map((item) => (
+                <li key={item.id} className={`is-${item.type}`}>
+                  <AdminIcon name={item.type === "lead" ? "inbox" : "eye"} size={16} />
+                  {item.type === "lead" ? (
+                    <button type="button" onClick={() => openLead(item.lead.id)}>
+                      <strong>{item.lead.name || "İsimsiz"}</strong> teklif istedi
+                      {item.lead.vehicle ? <small>{item.lead.vehicle}</small> : null}
+                    </button>
+                  ) : (
+                    <span>
+                      <strong>{item.page}</strong> açıldı<small>{item.device === "desktop" ? "Bilgisayar" : "Telefon"}</small>
+                    </span>
+                  )}
+                  <time>{waitText(item.date)}</time>
                 </li>
               ))}
             </ul>
@@ -108,77 +209,17 @@ export default function OverviewTab({ counts, leads, products, settings, setActi
         </Card>
       </div>
 
-      <div className="adm-grid adm-grid--main">
-        <Card
-          title="Son talepler"
-          actions={
-            <button type="button" className="adm-btn adm-btn--ghost adm-btn--sm" onClick={() => setActiveTab("leads")}>
-              Tümünü gör <AdminIcon name="arrow" size={16} />
-            </button>
-          }
-          flush
-        >
-          {recentLeads.length === 0 ? (
-            <Empty title="Henüz talep yok" text="Sitedeki teklif formundan gelen talepler burada listelenir." />
-          ) : (
-            <table className="adm-table">
-              <thead>
-                <tr>
-                  <th>Müşteri</th>
-                  <th className="adm-hide-sm">Araç</th>
-                  <th>Durum</th>
-                  <th className="adm-hide-sm">Tarih</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentLeads.map((lead) => {
-                  const status = LEAD_STATUS[statusOf(lead)];
-                  return (
-                    <tr key={lead.id} className="is-clickable" onClick={() => openLead(lead.id)}>
-                      <td>
-                        <strong>{lead.name || "İsimsiz"}</strong>
-                        <small>{lead.phone || lead.email || "—"}</small>
-                      </td>
-                      <td className="adm-hide-sm">{lead.vehicle || "—"}</td>
-                      <td>
-                        <span className={`adm-badge adm-badge--${status.tone}`}>{status.label}</span>
-                      </td>
-                      <td className="adm-hide-sm adm-nowrap">{formatDate(lead.createdAt)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
+      <div className="adm-trio">
+        <Card title="En çok sorulan araçlar">
+          <Bars items={stats.vehicles} empty="Talep geldikçe dolar." />
         </Card>
-
-        <div className="adm-stack">
-          <Card title="Yapılacaklar">
-            {tasks.length === 0 ? (
-              <p className="adm-muted">Bekleyen bir iş yok.</p>
-            ) : (
-              <ul className="adm-tasks">
-                {tasks.map((task) => (
-                  <li key={task.text}>
-                    <button type="button" onClick={() => (task.settings ? openSettings(task.settings) : setActiveTab(task.tab))}>
-                      <span className={`adm-dot adm-dot--${task.tone}`} />
-                      {task.text}
-                      <AdminIcon name="arrow" size={16} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
-          <Card title="En çok sorulan araçlar">
-            <Bars items={stats.vehicles} empty="Talep geldikçe dolar." />
-          </Card>
-          <Card title="En çok seçilen malzemeler">
-            <Bars items={stats.materials} empty="Müşteri 3D koltukta malzeme seçtikçe dolar." />
-          </Card>
-        </div>
+        <Card title="En çok seçilen malzemeler">
+          <Bars items={stats.materials} empty="Müşteri 3D koltukta seçim yaptıkça dolar." />
+        </Card>
+        <Card title="En çok bakılan sayfalar">
+          <Bars items={stats.pages} empty={visitAccess === "restricted" ? "Firebase kuralları ziyaret okumaya izin vermiyor." : "Henüz ziyaret kaydı yok."} />
+        </Card>
       </div>
-    </>
+    </div>
   );
 }

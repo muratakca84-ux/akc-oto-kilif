@@ -1,4 +1,5 @@
 import "../admin.css";
+import "../admin-overview.css";
 
 export const metadata = {
   robots: {

@@ -50,3 +50,10 @@ Panel › Toplu Yükleme: şablon indir, doldur, Excel + fotoğrafları (ya da Z
 - **Bölüm sırası** `src/lib/home-layout.js`, kayıt `settings/site.homeLayout`. Yeni bölüm: `HOME_SECTIONS` + `HomeClient.jsx` içindeki `sections`.
 - **Panel**: talepler liste/pano/takvim (`lead-model.js`, alanlar `quoteAmount`, `appointmentAt`, `adminNote`; durumlar new/contacted/quoted/scheduled/done/lost), ⌘K arama, yeni talep uyarısı (panel açıkken), malzeme/renk düzenleyici, canlı önizleme (`/?onizleme=1`, yalnız aynı kökten çerçevede, postMessage).
 - `adminNote` talep belgesinde durur; müşteri kendi talebini okuyabildiği için gizli bilgi yazılmaz.
+
+## Genel bakış ve Canlı ekran (2026-12-23)
+
+- `src/app/admin/_admin/OverviewTab.jsx`: karşılama + 3D koltuk, sayaçlar, 14 günlük alan grafiği (talep/ziyaret), site hazırlığı halkası, talepten teslime akışı, haftalık randevular, canlı akış.
+- `LiveScreen.jsx`: tam ekran TV panosu (üst çubuk, Genel bakış veya ⌘K). Yeni talepte koltuk müşterinin seçtiği renkle baştan giyinir. Müşteri soyadı kısaltılır, telefon gösterilmez. Aylık hedef ve ses tercihi o cihazın tarayıcısında saklanır.
+- Hesaplar `overview-data.js`, canlı ziyaret ve saat `live-hooks.js`, stiller `src/app/admin-overview.css`. Koltuk sitedeki `seat3d.js` ile aynıdır (`SeatStage.jsx`).
+- Ziyaretler `analyticsEvents` kaydından okunur (yalnız çerez izni verenler). Kurallar okumaya izin vermezse ziyaret kutuları gizlenir.

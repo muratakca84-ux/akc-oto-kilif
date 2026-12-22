@@ -28,6 +28,7 @@ export default function AdminShell({
   toast,
   dismissToast,
   openPalette,
+  openLive,
   alerts,
   overlays,
 }) {
@@ -110,6 +111,9 @@ export default function AdminShell({
             <AdminIcon name="search" size={16} />
             <span className="adm-hide-sm">Ara</span>
             <kbd className="adm-hide-sm">⌘K</kbd>
+          </button>
+          <button type="button" className="adm-btn adm-btn--ghost adm-hide-sm" onClick={openLive}>
+            <AdminIcon name="screen" size={16} /> Canlı ekran
           </button>
           {alerts?.permission === "default" ? (
             <button type="button" className="adm-btn adm-btn--ghost" onClick={alerts.enable} title="Panel açıkken yeni talep gelince bilgisayar bildirimi göster">

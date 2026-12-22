@@ -28,6 +28,8 @@ import { refreshCatalog } from "@/lib/refresh-catalog";
 import { uniqueSlug } from "@/lib/slug";
 
 import AdminShell, { ADMIN_TABS } from "./_admin/AdminShell";
+import LiveScreen from "./_admin/LiveScreen";
+import { useVisits } from "./_admin/live-hooks";
 import OverviewTab from "./_admin/OverviewTab";
 import ThemesTab from "./_admin/ThemesTab";
 import HomepageTab from "./_admin/HomepageTab";
@@ -52,6 +54,10 @@ import {
 import { isOpenLead, LEAD_STATUS, statusOf } from "./_admin/lead-model";
 import { SETTINGS_SECTIONS } from "./_admin/HomepageTab";
 import { useLeadAlerts } from "./_admin/use-lead-alerts";
+
+function WithVisits({ children }) {
+  return children(useVisits());
+}
 
 const TAB_KEYS = ADMIN_TABS.map((tab) => tab.key);
 const MAX_UPLOAD = 20 * 1024 * 1024;
@@ -86,6 +92,7 @@ export default function AdminDashboard() {
   const [galleryFile, setGalleryFile] = useState(null);
   const [beforeFile, setBeforeFile] = useState(null);
   const [leadId, setLeadId] = useState("");
+  const [liveOpen, setLiveOpen] = useState(false);
   const [productsKey, setProductsKey] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState("contact");
@@ -238,6 +245,7 @@ export default function AdminDashboard() {
       paletteOpen
         ? [
             ...ADMIN_TABS.map((tab) => ({ id: `tab-${tab.key}`, group: "Bölüm", label: tab.label, icon: tab.icon, start: true, run: () => setActiveTab(tab.key) })),
+            { id: "canli", group: "Ekran", label: "Canlı ekranı aç", note: "Atölye TV'si için tam ekran", icon: "screen", start: true, run: () => setLiveOpen(true) },
             ...SETTINGS_SECTIONS.map((item) => ({
               id: `ayar-${item.key}`,
               group: "Ayar",
@@ -616,9 +624,24 @@ export default function AdminDashboard() {
       toast={toast}
       dismissToast={() => setToast(null)}
       openPalette={() => setPaletteOpen(true)}
+      openLive={() => setLiveOpen(true)}
       alerts={alerts}
       overlays={
         <>
+          {liveOpen ? (
+            <WithVisits>
+              {(visits) => (
+                <LiveScreen
+                  leads={leads}
+                  products={products}
+                  visits={visits.items}
+                  visitAccess={visits.access}
+                  settings={settingsDraft}
+                  onClose={() => setLiveOpen(false)}
+                />
+              )}
+            </WithVisits>
+          ) : null}
           {paletteOpen ? <CommandPalette items={paletteItems} onClose={() => setPaletteOpen(false)} /> : null}
           {openedLead ? (
             <LeadDrawer key={openedLead.id} lead={openedLead} onClose={() => setLeadId("")} saveLead={saveLead} removeLead={removeLead} />
@@ -627,18 +650,28 @@ export default function AdminDashboard() {
       }
     >
       {activeTab === "overview" ? (
-        <OverviewTab
-          counts={counts}
-          leads={leads}
-          products={products}
-          settings={settingsDraft}
-          setActiveTab={setActiveTab}
-          openSettings={(key) => {
-            setSettingsSection(key);
-            setActiveTab("homepage");
-          }}
-          openLead={setLeadId}
-        />
+        <WithVisits>
+          {(visits) => (
+            <OverviewTab
+              counts={counts}
+              leads={leads}
+              products={products}
+              galleryItems={galleryItems}
+              visits={visits.items}
+              visitAccess={visits.access}
+              settings={settingsDraft}
+              userName={String(adminProfile?.displayName || adminProfile?.name || "").split(" ")[0]}
+              setActiveTab={setActiveTab}
+              openSettings={(key) => {
+                setSettingsSection(key);
+                setActiveTab("homepage");
+              }}
+              openLead={setLeadId}
+              openLive={() => setLiveOpen(true)}
+              liveOpen={liveOpen}
+            />
+          )}
+        </WithVisits>
       ) : null}
 
       {activeTab === "homepage" ? (
