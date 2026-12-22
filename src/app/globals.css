@@ -453,6 +453,9 @@ button {
 .nav-phone {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   gap: 8px;
   padding: 0 10px;
   color: var(--text);
@@ -2179,12 +2182,13 @@ button {
 
 .catalog-select select {
   min-height: 48px;
-  padding: 0 40px 0 14px;
+  padding: 0 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
-  font-size: 15.5px;
+  font-size: 16px;
+  text-overflow: ellipsis;
 }
 
 .catalog-select select:hover {
@@ -2279,6 +2283,12 @@ button {
 
 .search-field {
   flex: 0 1 340px;
+}
+
+.catalog-empty a {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .catalog-empty {

@@ -48,6 +48,7 @@ export default function LeadForm({ form, setForm }) {
 
   function updateField(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
+    setStatus((current) => (current.state === "error" ? { state: "idle", message: "" } : current));
   }
 
   async function handleSubmit(event) {
@@ -228,7 +229,9 @@ export default function LeadForm({ form, setForm }) {
               multiple
               disabled={sending || photos.length >= MAX_LEAD_PHOTOS}
               onChange={(event) => {
-                setPhotos((current) => pickLeadPhotos(event.target.files, current));
+                // Girdi aşağıda temizleniyor; canlı FileList boşalmadan önce kopyasını al.
+                const files = Array.from(event.target.files || []);
+                setPhotos((current) => pickLeadPhotos(files, current));
                 event.target.value = "";
               }}
             />
