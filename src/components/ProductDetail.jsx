@@ -1,17 +1,17 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element */
-
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import Icon from "@/components/Icon";
+import ProductGallery from "@/components/ProductGallery";
+import { vehicleText } from "@/components/ProductGrid";
+import { productImages } from "@/lib/product-gallery";
 import { trackEvent } from "@/lib/analytics";
 import { getProductPricing } from "@/lib/pricing";
 import { absoluteUrl } from "@/lib/seo";
 import { getContact } from "@/lib/site-config";
-import { webpSrc } from "@/lib/static-webp";
 import { useSiteSettings } from "@/lib/use-site-settings";
 
 const FALLBACK_IMAGE = "/images/hero-premium-seat-covers.jpg";
@@ -20,7 +20,7 @@ const FALLBACK_IMAGE = "/images/hero-premium-seat-covers.jpg";
  * Ürün detayı. Sunucu ürünü okuyabildiyse hemen gösterilir; okuyamadıysa
  * (ör. ağ hatası) tarayıcıdan Firestore ile yeniden denenir.
  */
-export default function ProductDetail({ productId, initialProduct }) {
+export default function ProductDetail({ productId, initialProduct, vehicles = [], category = null }) {
   const contact = getContact(useSiteSettings());
   const [product, setProduct] = useState(initialProduct);
   const [state, setState] = useState(
@@ -70,7 +70,9 @@ export default function ProductDetail({ productId, initialProduct }) {
   }
 
   const price = getProductPricing(product);
-  const image = product.imageUrl || FALLBACK_IMAGE;
+  const photos = productImages(product);
+  const images = photos.length ? photos : [{ url: FALLBACK_IMAGE, thumb: FALLBACK_IMAGE }];
+  const features = Array.isArray(product.features) ? product.features : [];
   const isServis = product.source === "servishazir";
 
   const whatsappText = [
@@ -100,9 +102,12 @@ export default function ProductDetail({ productId, initialProduct }) {
   }
 
   const specs = [
+    ["Uyumlu araç", vehicleText(product)],
     ["Kategori", product.category],
     ["Malzeme", product.material],
+    ["Renk", product.color],
     ["Marka", product.brand],
+    ["Ürün kodu", product.sku],
     isServis ? ["Stok", product.inStock ? "Stokta" : "Stok durumunu sorun"] : null,
   ].filter((item) => item && item[1]);
 
@@ -110,9 +115,7 @@ export default function ProductDetail({ productId, initialProduct }) {
     <>
       <section className="product-detail">
         <div className="container product-detail-grid">
-          <div className="product-detail-media">
-            <img src={webpSrc(image)} alt={product.title} width={1200} height={900} fetchPriority="high" />
-          </div>
+          <ProductGallery key={productId} images={images} title={product.title} />
 
           <div className="product-detail-copy">
             <nav className="breadcrumb" aria-label="İçerik yolu">
@@ -120,6 +123,12 @@ export default function ProductDetail({ productId, initialProduct }) {
               <Icon name="chevron" size={14} />
               <Link href="/urunler">Ürünler</Link>
               <Icon name="chevron" size={14} />
+              {category ? (
+                <>
+                  <Link href={category.href}>{category.name}</Link>
+                  <Icon name="chevron" size={14} />
+                </>
+              ) : null}
               <span>{product.title}</span>
             </nav>
 
@@ -131,7 +140,18 @@ export default function ProductDetail({ productId, initialProduct }) {
               {price.note ? <small>{price.note}</small> : null}
             </div>
 
-            {product.description ? <p className="lead">{product.description}</p> : null}
+            {product.description ? <p className="lead product-detail-text">{product.description}</p> : null}
+
+            {features.length ? (
+              <ul className="check-list product-detail-features">
+                {features.map((item) => (
+                  <li key={item}>
+                    <Icon name="check" size={18} />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
 
             {specs.length ? (
               <dl className="definition-list product-detail-specs">
@@ -171,6 +191,13 @@ export default function ProductDetail({ productId, initialProduct }) {
           <p>
             Telefonla arayın ya da teklif formuna marka, model ve yılı yazın; uygun malzeme ve renk seçeneklerini
             birlikte netleştirelim.
+            {vehicles.length ? " Araca özel notlar: " : null}
+            {vehicles.map((item, index) => (
+              <span key={item.href}>
+                {index ? ", " : null}
+                <Link href={item.href}>{item.name} koltuk kılıfı</Link>
+              </span>
+            ))}
           </p>
           <div className="actions">
             <a className="btn btn-outline" href={contact.phoneHref}>

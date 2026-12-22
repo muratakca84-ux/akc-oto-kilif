@@ -1,23 +1,13 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element */
-
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { collection, limit, onSnapshot, orderBy, query } from "firebase/firestore";
+import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import Icon from "@/components/Icon";
-import { trackEvent } from "@/lib/analytics";
+import ProductGrid from "@/components/ProductGrid";
 import { getProductPricing } from "@/lib/pricing";
-import { getContact } from "@/lib/site-config";
-import { useSiteSettings } from "@/lib/use-site-settings";
+import { listItem } from "@/lib/product-gallery";
 
-// Görselsiz ürünler için örnek fotoğraflar (aynı çözünürlükteki WebP kopyaları).
-const FALLBACK_IMAGES = [
-  "/images/hero-premium-seat-covers.webp",
-  "/images/seat-stitch-detail.webp",
-  "/images/suv-seat-cover-installation.webp",
-];
+const PAGE = 24;
 
 const FALLBACK_PRODUCTS = [
   {
@@ -40,161 +30,151 @@ const FALLBACK_PRODUCTS = [
   },
 ];
 
-export default function ProductCatalog({ externalProducts = [] }) {
-  const contact = getContact(useSiteSettings());
-  const [products, setProducts] = useState(null);
+const SORTS = [
+  ["default", "Önerilen sıra"],
+  ["price-asc", "Fiyat: düşükten yükseğe"],
+  ["price-desc", "Fiyat: yüksekten düşüğe"],
+  ["name", "Ada göre (A-Z)"],
+];
+
+const lower = (value) => String(value || "").toLocaleLowerCase("tr");
+const optionsOf = (list, key) => [...new Set(list.map((item) => item[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
+
+function amountOf(product) {
+  if (!getProductPricing(product).hasRealPrice) return null;
+  return Number(product.discountPriceAmount) || Number(product.priceAmount) || null;
+}
+
+/**
+ * Ürün kataloğu. Ürünler sunucudan HTML içinde gelir; sunucu okuyamadıysa
+ * (boş liste) tarayıcı Firestore'dan bir kez dener.
+ */
+export default function ProductCatalog({ products: serverProducts = [], showCategories = true }) {
+  const [loaded, setLoaded] = useState(serverProducts.length ? serverProducts : null);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("Tümü");
+  const [category, setCategory] = useState("");
+  const [brand, setBrand] = useState("");
+  const [material, setMaterial] = useState("");
+  const [sort, setSort] = useState("default");
+  const [visible, setVisible] = useState(PAGE);
 
   useEffect(() => {
-    const productQuery = query(collection(db, "products"), orderBy("sortOrder", "asc"), limit(100));
-    return onSnapshot(
-      productQuery,
-      (snapshot) =>
-        setProducts(
-          snapshot.docs.map((item) => ({ id: item.id, ...item.data() })).filter((item) => item.isActive !== false)
-        ),
-      () => setProducts([])
-    );
-  }, []);
+    if (serverProducts.length) return undefined;
+    let alive = true;
+    getDocs(query(collection(db, "products"), orderBy("sortOrder", "asc"), limit(100)))
+      .then((snapshot) => alive && setLoaded(snapshot.docs.map((item) => listItem({ id: item.id, ...item.data() })).filter((item) => item.isActive !== false && item.title)))
+      .catch(() => alive && setLoaded([]));
+    return () => {
+      alive = false;
+    };
+  }, [serverProducts]);
 
-  // Admin ürünleri + Servis Hazır ürünleri tek katalog; ikisi de boşsa örnek ürünler.
-  const list = useMemo(() => {
-    const merged = [...(products || []), ...externalProducts];
-    return merged.length ? merged : FALLBACK_PRODUCTS;
-  }, [products, externalProducts]);
-
-  const categories = useMemo(
-    () => ["Tümü", ...Array.from(new Set(list.map((item) => item.category).filter(Boolean)))],
-    [list]
-  );
+  const list = loaded?.length ? loaded : FALLBACK_PRODUCTS;
+  const categories = useMemo(() => optionsOf(list, "category"), [list]);
+  const brands = useMemo(() => optionsOf(list, "vehicleBrand"), [list]);
+  const materials = useMemo(() => optionsOf(list, "material"), [list]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLocaleLowerCase("tr");
-    return list.filter((product) => {
-      if (category !== "Tümü" && product.category !== category) return false;
-      if (!q) return true;
-      return [product.title, product.description, product.material, product.brand, product.category]
-        .filter(Boolean)
-        .join(" ")
-        .toLocaleLowerCase("tr")
-        .includes(q);
+    const words = lower(search).split(/\s+/).filter(Boolean);
+    const result = list.filter((product) => {
+      if (category && product.category !== category) return false;
+      if (brand && product.vehicleBrand !== brand) return false;
+      if (material && product.material !== material) return false;
+      if (!words.length) return true;
+      const text = lower(
+        [product.title, product.description, product.material, product.brand, product.category, product.vehicleBrand, product.vehicleModel, product.vehicleYears, product.color, product.sku].join(" ")
+      );
+      return words.every((word) => text.includes(word));
     });
-  }, [list, search, category]);
+    if (sort === "name") result.sort((a, b) => a.title.localeCompare(b.title, "tr"));
+    if (sort.startsWith("price")) {
+      const direction = sort === "price-asc" ? 1 : -1;
+      // Fiyatı "teklif alınız" olanlar her iki sıralamada da sonda kalır.
+      result.sort((a, b) => {
+        const [x, y] = [amountOf(a), amountOf(b)];
+        if (x === null || y === null) return (x === null) - (y === null);
+        return (x - y) * direction;
+      });
+    }
+    return result;
+  }, [list, search, category, brand, material, sort]);
 
-  function whatsappFor(product) {
-    const price = getProductPricing(product);
-    const lines = [
-      `Merhaba, "${product.title || "ürün"}" hakkında bilgi ve teklif almak istiyorum.`,
-      product.category ? `Kategori: ${product.category}` : "",
-      product.material ? `Malzeme: ${product.material}` : "",
-      product.brand ? `Marka: ${product.brand}` : "",
-      price.hasRealPrice ? `Listelenen fiyat: ${price.finalText}` : "",
-      "Aracım: ",
-    ];
-    return contact.whatsappHref(lines.filter(Boolean).join("\n"));
+  const filtering = Boolean(search || category || brand || material);
+
+  function change(setter) {
+    return (value) => {
+      setter(value);
+      setVisible(PAGE);
+    };
+  }
+
+  function clear() {
+    [setSearch, setCategory, setBrand, setMaterial].forEach((setter) => setter(""));
+    setVisible(PAGE);
   }
 
   return (
     <div className="catalog">
       <div className="catalog-toolbar">
-        <div className="chips" role="tablist" aria-label="Kategori">
-          {categories.map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={category === item}
-              className={`chip ${category === item ? "is-active" : ""}`}
-              onClick={() => setCategory(item)}
-            >
-              {item}
-            </button>
-          ))}
+        {showCategories && categories.length > 1 ? (
+          <div className="chips" role="group" aria-label="Kategori">
+            {["", ...categories].map((item) => (
+              <button key={item || "all"} type="button" aria-pressed={category === item} className={`chip ${category === item ? "is-active" : ""}`} onClick={() => change(setCategory)(item)}>
+                {item || "Tümü"}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div className="catalog-filters">
+          <label className="search-field">
+            <span className="sr-only">Ürün ara</span>
+            <input type="search" value={search} onChange={(event) => change(setSearch)(event.target.value)} placeholder="Araç, malzeme veya renk ara" />
+          </label>
+          {brands.length > 1 ? <Select label="Araç markası" all="Tüm markalar" value={brand} options={brands} onChange={change(setBrand)} /> : null}
+          {materials.length > 1 ? <Select label="Malzeme" all="Tüm malzemeler" value={material} options={materials} onChange={change(setMaterial)} /> : null}
+          {list.length > 3 ? (
+            <label className="catalog-select">
+              <span className="sr-only">Sıralama</span>
+              <select value={sort} onChange={(event) => change(setSort)(event.target.value)}>
+                {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+          ) : null}
         </div>
-        <label className="search-field">
-          <span className="sr-only">Ürün ara</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Ürün, malzeme veya kategori ara"
-          />
-        </label>
+        <p className="catalog-count" role="status">
+          {loaded === null ? "" : `${filtered.length} ürün`}
+          {filtering ? <button type="button" onClick={clear}>Filtreleri temizle</button> : null}
+        </p>
       </div>
 
-      {products === null && externalProducts.length === 0 ? (
+      {loaded === null ? (
         <p className="catalog-empty">Ürünler yükleniyor…</p>
       ) : filtered.length === 0 ? (
-        <p className="catalog-empty">Aramanıza uygun ürün bulunamadı.</p>
+        <p className="catalog-empty">Aramanıza uygun ürün bulunamadı. Aracınıza özel dikim için bize yazabilirsiniz.</p>
       ) : (
-        <div className="product-grid" data-reveal="stagger">
-          {filtered.map((product, index) => {
-            const price = getProductPricing(product);
-            const href = product.id ? `/urunler/${encodeURIComponent(product.id)}` : "";
-            return (
-              <article className={`product-card ${href ? "has-link" : ""}`} key={product.id || product.title}>
-                <div className="product-media">
-                  <img
-                    src={product.imageUrl || FALLBACK_IMAGES[index % FALLBACK_IMAGES.length]}
-                    alt={product.title || "Ürün görseli"}
-                    loading="lazy"
-                    width={800}
-                    height={600}
-                  />
-                  {product.isFeatured ? <span className="product-flag">Öne çıkan</span> : null}
-                  {product.source === "servishazir" && !product.inStock ? <span className="product-flag">Stok sorunuz</span> : null}
-                </div>
-                <div className="product-body">
-                  <span className="product-category">{product.category || "Özel üretim"}</span>
-                  <h3>
-                    {href ? (
-                      <Link className="product-link" href={href}>
-                        {product.title}
-                      </Link>
-                    ) : (
-                      product.title
-                    )}
-                  </h3>
-                  {product.description ? <p>{product.description}</p> : null}
-                  {product.material || product.brand ? (
-                    <dl className="product-spec">
-                      {product.material ? (
-                        <>
-                          <dt>Malzeme</dt>
-                          <dd>{product.material}</dd>
-                        </>
-                      ) : null}
-                      {product.brand ? (
-                        <>
-                          <dt>Marka</dt>
-                          <dd>{product.brand}</dd>
-                        </>
-                      ) : null}
-                    </dl>
-                  ) : null}
-                  <div className="product-footer">
-                    <div className="product-price">
-                      {price.oldText ? <del>{price.oldText}</del> : null}
-                      <strong>{price.finalText}</strong>
-                      {price.note ? <small>{price.note}</small> : null}
-                    </div>
-                    <a
-                      className="btn btn-primary btn-sm"
-                      href={whatsappFor(product)}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => trackEvent("product_inquiry", { product_title: product.title || "" })}
-                    >
-                      <Icon name="whatsapp" size={16} /> Bilgi al
-                    </a>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+        <>
+          <ProductGrid products={filtered.slice(0, visible)} />
+          {filtered.length > visible ? (
+            <div className="catalog-more">
+              <button className="btn btn-outline" type="button" onClick={() => setVisible((value) => value + PAGE)}>
+                {Math.min(PAGE, filtered.length - visible)} ürün daha göster
+              </button>
+            </div>
+          ) : null}
+        </>
       )}
     </div>
+  );
+}
+
+function Select({ label, all, value, options, onChange }) {
+  return (
+    <label className="catalog-select">
+      <span className="sr-only">{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{all}</option>
+        {options.map((item) => <option key={item} value={item}>{item}</option>)}
+      </select>
+    </label>
   );
 }

@@ -110,6 +110,23 @@ export function breadcrumbJsonLd(items) {
   };
 }
 
+/** Ürün listesi → ItemList (ürün yoksa boş). */
+export function itemListJsonLd(products) {
+  if (!products.length) return [];
+  return [
+    {
+      "@type": "ItemList",
+      numberOfItems: products.length,
+      itemListElement: products.slice(0, 50).map((product, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: product.title,
+        url: absoluteUrl(`/urunler/${encodeURIComponent(product.id)}`),
+      })),
+    },
+  ];
+}
+
 /** Yalnız sayfada görünen SSS için FAQPage. */
 export function faqJsonLd(faqs, url) {
   return {

@@ -1,6 +1,7 @@
 import { listPublicProducts } from "@/lib/products";
 import { absoluteUrl, CONTENT_UPDATED, isThinProduct, SERVICE_PAGES, SITE_URL } from "@/lib/seo";
 import { BRANDS, MODELS } from "@/lib/seo-content/araclar";
+import { PRODUCT_CATEGORY_PAGES } from "@/lib/seo-content/kategoriler";
 import { DISTRICTS } from "@/lib/seo-content/ilceler";
 import { GUIDES, GUIDES_PUBLISHED } from "@/lib/seo-content/rehber-index";
 
@@ -51,13 +52,18 @@ export default async function sitemap() {
   }));
 
   const products = await listPublicProducts().catch(() => []);
-  const productPages = products
-    .filter((product) => product.id && !isThinProduct(product))
-    .map((product) => ({
+  const solid = products.filter((product) => product.id && !isThinProduct(product));
+  const categoryPages = PRODUCT_CATEGORY_PAGES.filter((page) => solid.some((product) => product.category === page.name)).map((page) => ({
+    url: absoluteUrl(`/urunler/kategori/${page.slug}`),
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+  const productPages = solid.map((product) => ({
       url: absoluteUrl(`/urunler/${encodeURIComponent(product.id)}`),
       changeFrequency: "weekly",
       priority: 0.7,
-      ...(/^https:\/\//.test(product.imageUrl || "") ? { images: [xmlEscape(product.imageUrl)] } : {}),
+      ...(product.updatedAt ? { lastModified: product.updatedAt } : {}),
+      images: product.images.map((item) => item.url).filter((url) => url.startsWith("https://")).map(xmlEscape),
     }));
 
   const page = (path, priority, lastModified = CONTENT_UPDATED, changeFrequency = "monthly") => ({
@@ -77,5 +83,5 @@ export default async function sitemap() {
     ...GUIDES.map((guide) => page(`/rehber/${guide.slug}`, 0.6, guide.updated || GUIDES_PUBLISHED)),
   ];
 
-  return [...corePages.slice(0, 2), ...servicePages, ...contentPages, ...productPages, ...corePages.slice(2)];
+  return [...corePages.slice(0, 2), ...servicePages, ...contentPages, ...categoryPages, ...productPages, ...corePages.slice(2)];
 }

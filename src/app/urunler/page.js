@@ -5,14 +5,18 @@ import ProductCatalog from "@/components/ProductCatalog";
 import FloatingContactButtons from "@/components/FloatingContactButtons";
 import Icon from "@/components/Icon";
 import JsonLd from "@/components/seo/JsonLd";
-import { breadcrumbJsonLd } from "@/lib/seo";
-import { getServisHazirProducts } from "@/lib/servishazir";
+import { breadcrumbJsonLd, isThinProduct, itemListJsonLd } from "@/lib/seo";
+import { listItem } from "@/lib/product-gallery";
+import { listPublicProducts } from "@/lib/products";
+import { PRODUCT_CATEGORY_PAGES } from "@/lib/seo-content/kategoriler";
 
-// Servis Hazır ürünleri 5 dakikada bir tazelenir.
+// Firestore ve Servis Hazır ürünleri 5 dakikada bir tazelenir.
 export const revalidate = 300;
 
 export default async function ProductsPage() {
-  const externalProducts = await getServisHazirProducts();
+  const products = await listPublicProducts();
+  const solid = products.filter((item) => !isThinProduct(item));
+  const categories = PRODUCT_CATEGORY_PAGES.filter((page) => solid.some((item) => item.category === page.name));
   return (
     <>
       <SiteHeader />
@@ -23,6 +27,7 @@ export default async function ProductsPage() {
             { name: "Ana Sayfa", path: "/" },
             { name: "Ürünler", path: "/urunler" },
           ]),
+          ...itemListJsonLd(solid),
         ]}
       />
 
@@ -45,7 +50,16 @@ export default async function ProductsPage() {
 
         <section className="section section--tight">
           <div className="container">
-            <ProductCatalog externalProducts={externalProducts} />
+            <ProductCatalog products={products.map(listItem)} />
+            {categories.length ? (
+              <nav className="category-links" aria-label="Araç tipine göre ürünler">
+                {categories.map((page) => (
+                  <Link key={page.slug} href={`/urunler/kategori/${page.slug}`}>
+                    {page.heading}
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
           </div>
         </section>
 

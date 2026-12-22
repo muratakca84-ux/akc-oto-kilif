@@ -8,6 +8,10 @@ import Breadcrumbs from "@/components/seo/Breadcrumbs";
 import CtaBand from "@/components/seo/CtaBand";
 import FaqSection from "@/components/seo/FaqSection";
 import JsonLd from "@/components/seo/JsonLd";
+import ProductSection from "@/components/ProductSection";
+import { listItem } from "@/lib/product-gallery";
+import { productsForModel } from "@/lib/product-match";
+import { listPublicProducts } from "@/lib/products";
 import LinkGrid from "@/components/seo/LinkGrid";
 import { getBrand, getModel, MODELS, modelsOf, VEHICLE_TYPE_LABELS } from "@/lib/seo-content/araclar";
 import {
@@ -16,12 +20,16 @@ import {
   BUSINESS,
   BUSINESS_ID,
   faqJsonLd,
+  isThinProduct,
+  itemListJsonLd,
   PHONE_HREF,
   SERVED_AREAS,
   whatsappLink,
   OG_IMAGE,
 } from "@/lib/seo";
 
+// Panelde eklenen ürünler 5 dakikada bir sayfaya yansır.
+export const revalidate = 300;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -70,6 +78,7 @@ export default async function ModelPage({ params }) {
     { name: brand.name, path: `/arac/${brand.slug}` },
     { name: model.name, path },
   ];
+  const products = productsForModel(await listPublicProducts(), model).filter((item) => !isThinProduct(item)).slice(0, 6);
   const service = serviceFor(model);
   const siblings = modelsOf(brand.slug).filter((item) => item.slug !== model.slug);
 
@@ -100,6 +109,7 @@ export default async function ModelPage({ params }) {
     },
     breadcrumbJsonLd(crumbs),
     faqJsonLd(model.faqs, url),
+    ...itemListJsonLd(products),
   ];
 
   return (
@@ -127,6 +137,8 @@ export default async function ModelPage({ params }) {
             </div>
           </div>
         </section>
+
+        <ProductSection title={`${model.fullName} için modeller`} text="Fotoğrafını beğendiğiniz modeli seçin; ölçü ve renk aracınıza göre netleşir." products={products.map(listItem)} />
 
         <section className="section">
           <div className="container split split--text">

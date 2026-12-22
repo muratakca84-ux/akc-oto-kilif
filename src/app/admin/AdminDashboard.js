@@ -10,6 +10,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -21,12 +22,17 @@ import {
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 
 import { auth, db, storage } from "@/lib/firebase";
+import { imageFields, productImages } from "@/lib/product-gallery";
+import { uploadProductImage } from "@/lib/product-images";
+import { refreshCatalog } from "@/lib/refresh-catalog";
+import { uniqueSlug } from "@/lib/slug";
 
 import AdminShell, { ADMIN_TABS } from "./_admin/AdminShell";
 import OverviewTab from "./_admin/OverviewTab";
 import ThemesTab from "./_admin/ThemesTab";
 import HomepageTab from "./_admin/HomepageTab";
 import ProductsTab from "./_admin/ProductsTab";
+import BulkTab from "./_admin/BulkTab";
 import GalleryTab from "./_admin/GalleryTab";
 import LeadsTab from "./_admin/LeadsTab";
 import AnalyticsTab from "./_admin/AnalyticsTab";
@@ -71,7 +77,7 @@ export default function AdminDashboard() {
   const [editingProductId, setEditingProductId] = useState("");
   const [editingGalleryId, setEditingGalleryId] = useState("");
 
-  const [productFile, setProductFile] = useState(null);
+  const [productPhotos, setProductPhotos] = useState([]);
   const [galleryFile, setGalleryFile] = useState(null);
   const [logoFile, setLogoFile] = useState(null);
   const [heroFile, setHeroFile] = useState(null);
@@ -168,7 +174,7 @@ export default function AdminDashboard() {
       );
 
     const unsubscribers = [
-      listen(query(collection(db, "products"), orderBy("sortOrder", "asc"), limit(200)), setProducts, "Ürünler"),
+      listen(query(collection(db, "products"), orderBy("sortOrder", "asc"), limit(3000)), setProducts, "Ürünler"),
       listen(query(collection(db, "gallery"), orderBy("sortOrder", "asc"), limit(200)), setGalleryItems, "Galeri"),
       listen(query(collection(db, "leads"), orderBy("createdAt", "desc"), limit(200)), setLeads, "Talepler"),
       onSnapshot(
@@ -221,13 +227,13 @@ export default function AdminDashboard() {
   function resetProductForm() {
     setEditingProductId("");
     setProductForm(emptyProduct);
-    setProductFile(null);
+    setProductPhotos([]);
   }
 
   function editProduct(product) {
     setEditingProductId(product.id);
     setProductForm(cleanObjectForEdit(product, emptyProduct));
-    setProductFile(null);
+    setProductPhotos(productImages(product));
   }
 
   async function saveProduct() {
@@ -246,9 +252,19 @@ export default function AdminDashboard() {
 
     setSaving(true);
     try {
-      const uploadedUrl = await uploadImageFile(productFile, "products");
+      const images = await Promise.all(productPhotos.map((item) => (item.file ? uploadProductImage(item.file, title) : item)));
+      const text = (key) => String(productForm[key] || "").trim();
       const payload = {
         title,
+        ...imageFields(images),
+        vehicleBrand: text("vehicleBrand"),
+        vehicleModel: text("vehicleModel"),
+        vehicleYears: text("vehicleYears"),
+        color: text("color"),
+        sku: text("sku"),
+        seoTitle: text("seoTitle"),
+        seoDescription: text("seoDescription"),
+        features: (productForm.features || []).map((item) => item.trim()).filter(Boolean),
         category: String(productForm.category || "").trim(),
         material: String(productForm.material || "").trim(),
         priceAmount,
@@ -256,7 +272,6 @@ export default function AdminDashboard() {
         currency: productForm.currency || "TRY",
         priceText: String(productForm.priceText || "").trim(),
         showPrice: Boolean(productForm.showPrice),
-        imageUrl: uploadedUrl || String(productForm.imageUrl || "").trim(),
         description: String(productForm.description || "").trim(),
         sortOrder: safeNumber(productForm.sortOrder, 10),
         isActive: Boolean(productForm.isActive),
@@ -268,11 +283,14 @@ export default function AdminDashboard() {
         await updateDoc(doc(db, "products", editingProductId), payload);
         showToast("Ürün güncellendi.");
       } else {
-        await addDoc(collection(db, "products"), { ...payload, createdAt: serverTimestamp() });
+        // Okunur adres: belge kimliği ürün adından üretilir (/urunler/fiat-egea-…).
+        const taken = new Set((await getDocs(collection(db, "products"))).docs.map((item) => item.id));
+        await setDoc(doc(db, "products", uniqueSlug(title, taken)), { ...payload, createdAt: serverTimestamp() });
         showToast("Ürün eklendi.");
       }
 
       resetProductForm();
+      refreshCatalog();
       return true;
     } catch (error) {
       showError(error, "Ürün kaydedilemedi.");
@@ -285,6 +303,7 @@ export default function AdminDashboard() {
   async function updateProduct(id, patch, message = "Ürün güncellendi.") {
     try {
       await updateDoc(doc(db, "products", id), { ...patch, updatedAt: serverTimestamp() });
+      refreshCatalog();
       showToast(message);
     } catch (error) {
       showError(error, "Ürün güncellenemedi.");
@@ -295,9 +314,30 @@ export default function AdminDashboard() {
     if (!window.confirm(`“${product.title || "Ürün"}” kalıcı olarak silinsin mi?`)) return;
     try {
       await deleteDoc(doc(db, "products", product.id));
+      refreshCatalog();
       showToast("Ürün silindi.");
     } catch (error) {
       showError(error, "Ürün silinemedi.");
+    }
+  }
+
+  async function changeProducts(items, action) {
+    if (action === "delete" && !window.confirm(`${items.length} ürün kalıcı olarak silinsin mi? Bu işlem geri alınamaz.`)) return false;
+    try {
+      for (let index = 0; index < items.length; index += 20) {
+        await Promise.all(
+          items.slice(index, index + 20).map((item) => {
+            const target = doc(db, "products", item.id);
+            return action === "delete" ? deleteDoc(target) : updateDoc(target, { ...action, updatedAt: serverTimestamp() });
+          })
+        );
+      }
+      refreshCatalog();
+      showToast(action === "delete" ? `${items.length} ürün silindi.` : `${items.length} ürün güncellendi.`);
+      return true;
+    } catch (error) {
+      showError(error, "Ürünler güncellenemedi.");
+      return false;
     }
   }
 
@@ -530,8 +570,10 @@ export default function AdminDashboard() {
           products={products}
           productForm={productForm}
           setProductForm={setProductForm}
-          productFile={productFile}
-          setProductFile={setProductFile}
+          productPhotos={productPhotos}
+          setProductPhotos={setProductPhotos}
+          changeProducts={changeProducts}
+          openBulk={() => setActiveTab("bulk")}
           saveProduct={saveProduct}
           saving={saving}
           editingProductId={editingProductId}
@@ -541,6 +583,8 @@ export default function AdminDashboard() {
           removeProduct={removeProduct}
         />
       ) : null}
+
+      {activeTab === "bulk" ? <BulkTab products={products} showToast={showToast} setActiveTab={setActiveTab} /> : null}
 
       {activeTab === "gallery" ? (
         <GalleryTab

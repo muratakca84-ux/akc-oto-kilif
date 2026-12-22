@@ -24,6 +24,8 @@ const paths = {
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
   message: "M4 5h16v11H8l-4 4z",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm9 2-4-4",
+  download: "M12 4v12m-5-5 5 5 5-5M4 20h16",
+  layers: "m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5",
   upload: "M12 16V4m-5 5 5-5 5 5M4 20h16",
   arrow: "M5 12h14m-5-5 5 5-5 5",
 };

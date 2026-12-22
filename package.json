@@ -6,11 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:toplu": "node --no-warnings --test tools/toplu-urun.test.mjs"
   },
   "dependencies": {
+    "exceljs": "^4.4.0",
     "firebase": "^12.16.0",
     "firebase-admin": "^14.1.0",
+    "jszip": "^3.10.2",
     "next": "16.4.6",
     "react": "19.2.4",
     "react-dom": "19.2.4"
@@ -20,5 +23,11 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "^4"
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    }
   }
 }

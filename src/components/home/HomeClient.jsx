@@ -11,6 +11,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import FloatingContactButtons from "@/components/FloatingContactButtons";
 import Icon from "@/components/Icon";
+import ProductSection from "@/components/ProductSection";
 import GalleryLightbox from "@/components/home/GalleryLightbox";
 import LeadForm, { EMPTY_LEAD_FORM } from "@/components/home/LeadForm";
 import MaterialPicker from "@/components/home/MaterialPicker";
@@ -70,7 +71,7 @@ function isOptimizable(src) {
   return typeof src === "string" && (src.startsWith("/") || src.startsWith("https://firebasestorage.googleapis.com/"));
 }
 
-export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
+export default function HomeClient({ initialSettings, faqs: serverFaqs, products = [] }) {
   const settings = useSiteSettings(initialSettings);
   const contact = getContact(settings);
   const [galleryItems, setGalleryItems] = useState([]);
@@ -213,6 +214,8 @@ export default function HomeClient({ initialSettings, faqs: serverFaqs }) {
             </ul>
           </div>
         </section>
+
+        <ProductSection title="Atölyeden modeller" text="Hazır fikirlerden başlayın; ölçü, renk ve dikiş aracınıza göre netleşir." products={products} />
 
         {/* ARAÇ / BÖLGE / REHBER */}
         <section className="section section--tight" aria-labelledby="hub-title">

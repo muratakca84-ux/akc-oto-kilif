@@ -1,4 +1,6 @@
 import "server-only";
+import { DOCS_URL } from "@/lib/firestore-rest";
+import { productImages } from "@/lib/product-gallery";
 import { getServisHazirProducts } from "@/lib/servishazir";
 
 /**
@@ -7,8 +9,6 @@ import { getServisHazirProducts } from "@/lib/servishazir";
  * okunur; Servis Hazır ürünleri "servishazir-" önekli kimlikle gelir.
  * Hata durumunda null döner; sayfa istemci tarafında yeniden dener.
  */
-const PROJECT_ID = "akc-oto-kilif";
-const DOCS_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
 const REVALIDATE_SECONDS = 300;
 
 function decodeValue(value) {
@@ -35,6 +35,8 @@ function decodeDocument(document) {
 
 /** Yalnız güvenli, sitede gösterilen alanlar. */
 function toPublicProduct(product) {
+  const text = (key) => String(product[key] ?? "").trim();
+  const images = productImages(product);
   return {
     id: product.id,
     source: product.source || "admin",
@@ -43,7 +45,19 @@ function toPublicProduct(product) {
     material: String(product.material || "").trim(),
     brand: String(product.brand || "").trim(),
     description: String(product.description || "").trim(),
-    imageUrl: typeof product.imageUrl === "string" ? product.imageUrl : "",
+    imageUrl: images[0]?.url || "",
+    thumbUrl: images[0]?.thumb || "",
+    images,
+    vehicleBrand: text("vehicleBrand"),
+    vehicleModel: text("vehicleModel"),
+    vehicleYears: text("vehicleYears"),
+    color: text("color"),
+    sku: text("sku"),
+    features: Array.isArray(product.features) ? product.features.map(String).filter(Boolean) : [],
+    seoTitle: text("seoTitle"),
+    seoDescription: text("seoDescription"),
+    updatedAt: typeof product.updatedAt === "string" ? product.updatedAt : "",
+    sortOrder: Number(product.sortOrder ?? 10) || 0,
     showPrice: product.showPrice,
     priceAmount: product.priceAmount ?? "",
     discountPriceAmount: product.discountPriceAmount ?? "",
@@ -85,25 +99,26 @@ export async function getProductById(rawId) {
   }
 }
 
-/** Site haritası için tüm yayındaki ürünler (hata olursa boş liste). */
+/** Yayındaki tüm ürünler, panel sırasıyla (hata olursa boş liste). */
 export async function listPublicProducts() {
   const results = [];
   try {
-    const response = await fetch(`${DOCS_URL}/products?pageSize=200`, {
-      headers: { accept: "application/json" },
-      next: { revalidate: REVALIDATE_SECONDS, tags: ["akc-products"] },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (response.ok) {
+    let pageToken = "";
+    do {
+      const response = await fetch(`${DOCS_URL}/products?pageSize=300${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`, {
+        headers: { accept: "application/json" },
+        next: { revalidate: REVALIDATE_SECONDS, tags: ["akc-products"] },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) break;
       const data = await response.json();
-      (data.documents || [])
-        .map((item) => toPublicProduct(decodeDocument(item)))
-        .filter((item) => item.isActive && item.title)
-        .forEach((item) => results.push(item));
-    }
+      results.push(...(data.documents || []).map((item) => toPublicProduct(decodeDocument(item))).filter((item) => item.isActive && item.title));
+      pageToken = data.nextPageToken || "";
+    } while (pageToken);
   } catch {
-    // Site haritası ürünsüz de üretilebilir.
+    // Sayfalar ürünsüz de üretilebilir.
   }
+  results.sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title, "tr", { numeric: true }));
   const external = await getServisHazirProducts();
   return [...results, ...external.map(toPublicProduct)];
 }

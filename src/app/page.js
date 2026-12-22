@@ -1,5 +1,8 @@
 import HomeClient from "@/components/home/HomeClient";
 import SeoStructuredData from "@/components/SeoStructuredData";
+import { listItem } from "@/lib/product-gallery";
+import { listPublicProducts } from "@/lib/products";
+import { isThinProduct } from "@/lib/seo";
 import { getSiteSettingsServer } from "@/lib/site-settings-server";
 import { SITE_FALLBACK } from "@/lib/site-config";
 
@@ -19,7 +22,10 @@ export const metadata = {
 };
 
 export default async function Home() {
-  const { settings } = await getSiteSettingsServer();
+  const [{ settings }, products] = await Promise.all([getSiteSettingsServer(), listPublicProducts()]);
+  const solid = products.filter((item) => !isThinProduct(item));
+  // Önce panelde "öne çıkan" işaretli olanlar.
+  const featured = [...solid.filter((item) => item.isFeatured), ...solid.filter((item) => !item.isFeatured)].slice(0, 6);
   const faqs = (Array.isArray(settings.faqs) && settings.faqs.length ? settings.faqs : SITE_FALLBACK.faqs).filter(
     (item) => item?.q && item?.a
   );
@@ -27,7 +33,7 @@ export default async function Home() {
   return (
     <>
       <SeoStructuredData settings={settings} faqs={faqs} />
-      <HomeClient initialSettings={settings} faqs={faqs} />
+      <HomeClient initialSettings={settings} faqs={faqs} products={featured.map(listItem)} />
     </>
   );
 }

@@ -1,28 +1,27 @@
+import { CATEGORIES, MATERIALS } from "@/lib/bulk/columns";
 import { SITE_FALLBACK } from "@/lib/site-config";
 import { defaultThemeState } from "@/lib/theme";
 
-export const PRODUCT_CATEGORIES = ["Binek Araç", "SUV", "Hafif Ticari", "Taksi", "Servis Aracı", "Filo Araçları"];
-
-export const PRODUCT_MATERIALS = [
-  "Deri görünümlü",
-  "Kumaş + deri kombin",
-  "Premium deri",
-  "Spor dikiş",
-  "Kolay temizlenebilir",
-  "Filo tipi dayanıklı",
-];
+export { CATEGORIES as PRODUCT_CATEGORIES, MATERIALS as PRODUCT_MATERIALS } from "@/lib/bulk/columns";
 
 export const emptyProduct = {
   title: "",
-  category: PRODUCT_CATEGORIES[0],
-  material: PRODUCT_MATERIALS[0],
+  category: CATEGORIES[0],
+  material: MATERIALS[0],
   priceAmount: "",
   discountPriceAmount: "",
   currency: "TRY",
   priceText: "Teklif alınız",
   showPrice: true,
-  imageUrl: "",
   description: "",
+  vehicleBrand: "",
+  vehicleModel: "",
+  vehicleYears: "",
+  color: "",
+  features: [],
+  sku: "",
+  seoTitle: "",
+  seoDescription: "",
   isActive: true,
   isFeatured: false,
   sortOrder: 10,

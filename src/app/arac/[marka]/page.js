@@ -7,10 +7,15 @@ import Breadcrumbs from "@/components/seo/Breadcrumbs";
 import CtaBand from "@/components/seo/CtaBand";
 import FaqSection from "@/components/seo/FaqSection";
 import JsonLd from "@/components/seo/JsonLd";
+import ProductSection from "@/components/ProductSection";
+import { listItem } from "@/lib/product-gallery";
+import { productsForBrand } from "@/lib/product-match";
+import { listPublicProducts } from "@/lib/products";
 import LinkGrid from "@/components/seo/LinkGrid";
 import { BRANDS, getBrand, modelsOf } from "@/lib/seo-content/araclar";
-import { absoluteUrl, breadcrumbJsonLd, BUSINESS, BUSINESS_ID, faqJsonLd, PHONE_HREF, whatsappLink, OG_IMAGE } from "@/lib/seo";
+import { absoluteUrl, breadcrumbJsonLd, BUSINESS, BUSINESS_ID, faqJsonLd, isThinProduct, itemListJsonLd, PHONE_HREF, whatsappLink, OG_IMAGE } from "@/lib/seo";
 
+export const revalidate = 300;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -38,6 +43,7 @@ export default async function BrandPage({ params }) {
   const path = `/arac/${brand.slug}`;
   const url = absoluteUrl(path);
   const models = modelsOf(brand.slug);
+  const products = productsForBrand(await listPublicProducts(), brand.slug).filter((item) => !isThinProduct(item)).slice(0, 6);
   const message = `Merhaba AKC Oto Kılıf, ${brand.name} aracım için koltuk kılıfı teklifi almak istiyorum. Model ve yıl: `;
   const crumbs = [
     { name: "Ana Sayfa", path: "/" },
@@ -61,6 +67,7 @@ export default async function BrandPage({ params }) {
     },
     breadcrumbJsonLd(crumbs),
     faqJsonLd(brand.faqs, url),
+    ...itemListJsonLd(products),
   ];
 
   return (
@@ -97,6 +104,8 @@ export default async function BrandPage({ params }) {
             cta: "Modeli incele",
           }))}
         />
+
+        <ProductSection title={`${brand.name} için kılıf modelleri`} products={products.map(listItem)} />
 
         <section className="section section-alt">
           <div className="container split split--text">

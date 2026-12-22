@@ -1,4 +1,5 @@
 import "server-only";
+import { DOCS_URL } from "@/lib/firestore-rest";
 import { decodeFields } from "@/lib/products";
 import { mergeSiteSettings, SITE_FALLBACK } from "@/lib/site-config";
 
@@ -8,8 +9,7 @@ import { mergeSiteSettings, SITE_FALLBACK } from "@/lib/site-config";
  * doğrulama etiketi JavaScript'e gerek kalmadan <head> içinde olur.
  * Hata olursa varsayılanlar döner; istemci yine canlı dinler.
  */
-const SETTINGS_URL =
-  "https://firestore.googleapis.com/v1/projects/akc-oto-kilif/databases/(default)/documents/settings/site";
+const SETTINGS_URL = `${DOCS_URL}/settings/site`;
 
 export async function getSiteSettingsServer() {
   try {

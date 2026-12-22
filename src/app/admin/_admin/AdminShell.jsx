@@ -9,6 +9,7 @@ export const ADMIN_TABS = [
   { key: "overview", label: "Genel Bakış", icon: "grid", group: "Panel" },
   { key: "leads", label: "Talepler", icon: "inbox", group: "Panel", count: "newLeads" },
   { key: "products", label: "Ürünler", icon: "box", group: "İçerik", count: "products" },
+  { key: "bulk", label: "Toplu Yükleme", icon: "layers", group: "İçerik" },
   { key: "gallery", label: "Galeri", icon: "image", group: "İçerik", count: "gallery" },
   { key: "homepage", label: "Site Ayarları", icon: "settings", group: "Site" },
   { key: "themes", label: "Tema", icon: "palette", group: "Site" },

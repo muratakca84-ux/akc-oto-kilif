@@ -2166,12 +2166,86 @@ button {
 /* ---------- Katalog ---------- */
 
 .catalog-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
   gap: 16px;
   margin-bottom: 40px;
+}
+
+.catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.catalog-select select {
+  min-height: 48px;
+  padding: 0 40px 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15.5px;
+}
+
+.catalog-select select:hover {
+  border-color: var(--text);
+}
+
+.catalog-count {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 28px;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-count button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.catalog-more {
+  margin-top: 56px;
+  text-align: center;
+}
+
+.category-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin-top: 64px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.category-links a {
+  padding: 6px 0;
+  color: var(--muted);
+}
+
+.category-links a:hover {
+  color: var(--accent-strong);
+}
+
+.product-count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 13, 11, 0.78);
+  color: #efe8de;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .chips {
@@ -2316,6 +2390,11 @@ button {
   font-size: 14px;
 }
 
+.product-spec > div {
+  display: flex;
+  gap: 8px;
+}
+
 .product-spec dt {
   color: var(--muted);
 }
@@ -2375,16 +2454,137 @@ button {
 .product-detail-media {
   position: sticky;
   top: calc(var(--nav-h) + 24px);
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.pg-stage {
+  position: relative;
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--surface);
 }
 
-.product-detail-media img {
+.pg-track {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.pg-track::-webkit-scrollbar {
+  display: none;
+}
+
+.pg-slide {
+  flex: 0 0 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.pg-slide:focus-visible {
+  outline: 2px solid var(--thread);
+  outline-offset: -4px;
+}
+
+.pg-slide img {
+  display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  animation: hero-settle 1.2s var(--ease-out) both;
+}
+
+.pg-arrow {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(15, 13, 11, 0.72);
+  color: #efe8de;
+  transform: translateY(-50%);
+  transition: background-color 0.2s ease;
+}
+
+.pg-arrow:hover {
+  background: rgba(15, 13, 11, 0.95);
+}
+
+.pg-arrow--prev {
+  left: 14px;
+}
+
+.pg-arrow--next {
+  right: 14px;
+}
+
+.pg-count {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 13, 11, 0.78);
+  color: #efe8de;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-thumbs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.pg-thumbs button {
+  flex: 0 0 92px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface);
+  opacity: 0.62;
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.pg-thumbs button:hover,
+.pg-thumbs button.is-active {
+  opacity: 1;
+}
+
+.pg-thumbs button.is-active {
+  border-color: var(--accent);
+}
+
+.pg-thumbs img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.product-detail-text {
+  white-space: pre-line;
+}
+
+.product-detail-features {
+  margin-top: 24px;
+}
+
+.product-detail-more p a {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .product-detail-copy h1 {
@@ -3353,6 +3553,14 @@ button {
 
   .search-field {
     flex-basis: 100%;
+  }
+
+  .catalog-select {
+    flex: 1 1 140px;
+  }
+
+  .catalog-select select {
+    width: 100%;
   }
 
   .catalog-toolbar .chips {

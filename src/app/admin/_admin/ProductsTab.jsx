@@ -4,7 +4,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import AdminIcon from "./AdminIcon";
-import { Card, Empty, Field, ImagePicker, PageHead, Toggle } from "./AdminUI";
+import ProductPhotos from "./ProductPhotos";
+import { Card, Empty, Field, PageHead, Toggle } from "./AdminUI";
+import { VEHICLE_BRANDS } from "@/lib/vehicle-brands";
 import { PRODUCT_CATEGORIES, PRODUCT_MATERIALS } from "./admin.constants";
 import { getProductPricing } from "./admin.helpers";
 
@@ -15,6 +17,8 @@ const FILTERS = [
   ["featured", "Öne çıkan"],
 ];
 
+const PAGE = 50;
+
 function withCurrent(options, value) {
   return value && !options.includes(value) ? [value, ...options] : options;
 }
@@ -23,8 +27,10 @@ export default function ProductsTab({
   products,
   productForm,
   setProductForm,
-  productFile,
-  setProductFile,
+  productPhotos,
+  setProductPhotos,
+  changeProducts,
+  openBulk,
   saveProduct,
   saving,
   editingProductId,
@@ -36,6 +42,9 @@ export default function ProductsTab({
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [open, setOpen] = useState(false);
+  const [visible, setVisible] = useState(PAGE);
+  const [selected, setSelected] = useState(() => new Set());
+  const [working, setWorking] = useState(false);
   const dialogRef = useRef(null);
   const savingRef = useRef(saving);
 
@@ -51,7 +60,7 @@ export default function ProductsTab({
       if (filter === "passive" && active) return false;
       if (filter === "featured" && !product.isFeatured) return false;
       if (!q) return true;
-      return [product.title, product.category, product.material, product.description]
+      return [product.title, product.category, product.material, product.description, product.vehicleBrand, product.vehicleModel, product.color, product.sku]
         .join(" ")
         .toLocaleLowerCase("tr")
         .includes(q);
@@ -59,6 +68,22 @@ export default function ProductsTab({
   }, [products, search, filter]);
 
   const preview = getProductPricing(productForm);
+  // Filtre değişse de yalnız ekrandaki süzülmüş ürünler işlem görür.
+  const chosen = filtered.filter((product) => selected.has(product.id));
+
+  function toggleSelected(id) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  async function applyToChosen(action) {
+    setWorking(true);
+    if (await changeProducts(chosen, action)) setSelected(new Set());
+    setWorking(false);
+  }
 
   function update(key, value) {
     setProductForm((current) => ({ ...current, [key]: value }));
@@ -116,6 +141,9 @@ export default function ProductsTab({
             <a className="adm-btn adm-btn--secondary" href="/urunler" target="_blank" rel="noreferrer">
               Kataloğu gör
             </a>
+            <button className="adm-btn adm-btn--secondary" type="button" onClick={openBulk}>
+              <AdminIcon name="layers" size={16} /> Toplu yükle
+            </button>
             <button className="adm-btn adm-btn--primary" type="button" onClick={openCreate}>
               <AdminIcon name="plus" size={16} /> Yeni ürün
             </button>
@@ -145,6 +173,18 @@ export default function ProductsTab({
           </div>
         </div>
 
+        {chosen.length ? (
+          <div className="adm-selection" role="status">
+            <strong>{chosen.length} ürün seçili</strong>
+            <div className="adm-row adm-row--tight">
+              <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" disabled={working} onClick={() => applyToChosen({ isActive: true })}>Yayınla</button>
+              <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" disabled={working} onClick={() => applyToChosen({ isActive: false })}>Yayından kaldır</button>
+              <button type="button" className="adm-btn adm-btn--secondary adm-btn--sm" disabled={working} onClick={() => applyToChosen({ isFeatured: true })}>Öne çıkar</button>
+              <button type="button" className="adm-btn adm-btn--ghost adm-btn--sm" disabled={working} onClick={() => applyToChosen("delete")}>Sil</button>
+            </div>
+          </div>
+        ) : null}
+
         {filtered.length === 0 ? (
           <Empty
             title={products.length ? "Sonuç bulunamadı" : "Henüz ürün yok"}
@@ -161,6 +201,14 @@ export default function ProductsTab({
           <table className="adm-table">
             <thead>
               <tr>
+                <th className="adm-check">
+                  <input
+                    type="checkbox"
+                    aria-label="Listedeki tüm ürünleri seç"
+                    checked={chosen.length === filtered.length}
+                    onChange={(event) => setSelected(event.target.checked ? new Set(filtered.map((product) => product.id)) : new Set())}
+                  />
+                </th>
                 <th>Ürün</th>
                 <th className="adm-hide-sm">Kategori</th>
                 <th>Fiyat</th>
@@ -170,15 +218,18 @@ export default function ProductsTab({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((product) => {
+              {filtered.slice(0, visible).map((product) => {
                 const price = getProductPricing(product);
                 const active = product.isActive !== false;
                 return (
                   <tr key={product.id}>
+                    <td className="adm-check">
+                      <input type="checkbox" aria-label={`${product.title || "Ürün"} seç`} checked={selected.has(product.id)} onChange={() => toggleSelected(product.id)} />
+                    </td>
                     <td>
                       <div className="adm-product-cell">
                         {product.imageUrl ? (
-                          <img src={product.imageUrl} alt="" />
+                          <img src={product.thumbUrl || product.imageUrl} alt="" loading="lazy" />
                         ) : (
                           <span className="adm-thumb-empty">
                             <AdminIcon name="image" size={18} />
@@ -193,7 +244,7 @@ export default function ProductsTab({
                               </span>
                             ) : null}
                           </strong>
-                          <small>{product.material || "—"}</small>
+                          <small>{[[product.vehicleBrand, product.vehicleModel].filter(Boolean).join(" "), product.material].filter(Boolean).join(" · ") || "—"}</small>
                         </div>
                       </div>
                     </td>
@@ -252,6 +303,13 @@ export default function ProductsTab({
             </tbody>
           </table>
         )}
+        {filtered.length > visible ? (
+          <div className="adm-more">
+            <button className="adm-btn adm-btn--secondary" type="button" onClick={() => setVisible((value) => value + PAGE)}>
+              {filtered.length - visible} ürün daha göster
+            </button>
+          </div>
+        ) : null}
       </Card>
 
       {open ? (
@@ -307,13 +365,37 @@ export default function ProductsTab({
                       ))}
                     </select>
                   </Field>
-                  <Field label="Açıklama" wide>
+                  <Field label="Araç markası" hint="Her araca uyuyorsa boş bırakın.">
+                    <input className="adm-input" list="adm-brands" value={productForm.vehicleBrand ?? ""} onChange={(event) => update("vehicleBrand", event.target.value)} placeholder="Örn. Fiat" />
+                    <datalist id="adm-brands">
+                      {VEHICLE_BRANDS.map((item) => <option key={item} value={item} />)}
+                    </datalist>
+                  </Field>
+                  <Field label="Araç modeli" hint="Birden fazlaysa virgülle ayırın.">
+                    <input className="adm-input" value={productForm.vehicleModel ?? ""} onChange={(event) => update("vehicleModel", event.target.value)} placeholder="Örn. Egea" />
+                  </Field>
+                  <Field label="Model yılı">
+                    <input className="adm-input" value={productForm.vehicleYears ?? ""} onChange={(event) => update("vehicleYears", event.target.value)} placeholder="Örn. 2015-2024" />
+                  </Field>
+                  <Field label="Renk">
+                    <input className="adm-input" value={productForm.color ?? ""} onChange={(event) => update("color", event.target.value)} placeholder="Örn. Siyah, kırmızı dikiş" />
+                  </Field>
+                  <Field label="Açıklama" wide hint="En az 2-3 cümle yazın; çok kısa açıklamalı ürün Google'a gönderilmez.">
                     <textarea
                       className="adm-input"
                       rows={4}
                       value={productForm.description ?? ""}
                       onChange={(event) => update("description", event.target.value)}
                       placeholder="Ürünün özellikleri, kullanım alanı ve malzeme detayı"
+                    />
+                  </Field>
+
+                  <Field label="Öne çıkan özellikler" wide hint="Her satıra bir özellik.">
+                    <textarea
+                      className="adm-input"
+                      rows={3}
+                      value={(productForm.features || []).join("\n")}
+                      onChange={(event) => update("features", event.target.value.split("\n"))}
                     />
                   </Field>
 
@@ -370,17 +452,21 @@ export default function ProductsTab({
                       onChange={(event) => update("sortOrder", event.target.value)}
                     />
                   </Field>
+                  <Field label="Ürün kodu" hint="Toplu yüklemede eşleştirmeye yarar.">
+                    <input className="adm-input" value={productForm.sku ?? ""} onChange={(event) => update("sku", event.target.value)} />
+                  </Field>
+
+                  <div className="adm-divider adm-field--wide">Google görünümü</div>
+                  <Field label="Google başlığı" wide hint={`Boşsa ürün adından üretilir · ${(productForm.seoTitle || "").length}/60`}>
+                    <input className="adm-input" value={productForm.seoTitle ?? ""} onChange={(event) => update("seoTitle", event.target.value)} />
+                  </Field>
+                  <Field label="Google açıklaması" wide hint={`Boşsa açıklamadan üretilir · ${(productForm.seoDescription || "").length}/155`}>
+                    <textarea className="adm-input" rows={2} value={productForm.seoDescription ?? ""} onChange={(event) => update("seoDescription", event.target.value)} />
+                  </Field>
                 </div>
 
                 <aside className="adm-modal-side">
-                  <ImagePicker
-                    label="Ürün görseli"
-                    url={productForm.imageUrl}
-                    onUrlChange={(value) => update("imageUrl", value)}
-                    file={productFile}
-                    onFileChange={setProductFile}
-                    hint="JPG, PNG veya WebP · yüklenirken otomatik küçültülür"
-                  />
+                  <ProductPhotos photos={productPhotos} onChange={setProductPhotos} />
                   <div className="adm-price-preview">
                     <span>Sitede görünecek fiyat</span>
                     {preview.oldText ? <del>{preview.oldText}</del> : null}

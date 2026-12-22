@@ -34,3 +34,11 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Toplu ürün yükleme
+
+Panel › Toplu Yükleme: şablon indir, doldur, Excel + fotoğrafları (ya da ZIP) bırak. Fotoğraf adları Ürün No ile başlar: `1.jpg`, `1a.jpg`, `1b.jpg`.
+
+- Çekirdek: `src/lib/bulk/` (sütunlar, okuma/eşleştirme, şablon). Test: `npm run test:toplu`.
+- Gelen dosyayı panelden önce denetleyip paketlemek: `node tools/toplu-urun.mjs <klasör>` (siteye yazmaz, `yuklemeye-hazir.zip` üretir, HEIC'i JPG yapar).
+- Yerel deneme: `cd tools/emu && firebase emulators:start --project demo-akc`, `node tools/emu/tohum.mjs`, `NEXT_PUBLIC_FIREBASE_EMULATOR=1 npx next dev --port 3190`.
