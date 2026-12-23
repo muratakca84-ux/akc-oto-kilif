@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  browserSessionPersistence,
   getRedirectResult,
   onAuthStateChanged,
   sendPasswordResetEmail,
@@ -12,6 +11,7 @@ import {
   signInWithEmailAndPassword,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { loginPersistence } from "@/lib/installed-app";
 import { signInWithGoogle } from "@/lib/google-auth";
 import { ensureCustomerProfile, isActiveAdmin } from "@/lib/customer-profile";
 import AuthShell from "@/components/AuthShell";
@@ -108,7 +108,7 @@ export default function LoginPage() {
     setNotice({ type: "", text: "" });
 
     try {
-      await setPersistence(auth, browserSessionPersistence);
+      await setPersistence(auth, loginPersistence());
       const result = await signInWithEmailAndPassword(auth, cleanEmail, password);
       await routeAfterLogin(result.user, "email");
     } catch (error) {

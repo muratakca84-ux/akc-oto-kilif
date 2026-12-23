@@ -1,10 +1,10 @@
 import {
-  browserSessionPersistence,
   setPersistence,
   signInWithPopup,
   signInWithRedirect,
 } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
+import { loginPersistence } from "@/lib/installed-app";
 
 const POPUP_FALLBACK = new Set(["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"]);
 const SILENT = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request"]);
@@ -17,7 +17,7 @@ const SILENT = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-reque
  * Dönüş: kullanıcı | null (pencere kapatıldıysa veya yönlendirme başladıysa).
  */
 export async function signInWithGoogle() {
-  await setPersistence(auth, browserSessionPersistence);
+  await setPersistence(auth, loginPersistence());
 
   try {
     const result = await signInWithPopup(auth, googleProvider);

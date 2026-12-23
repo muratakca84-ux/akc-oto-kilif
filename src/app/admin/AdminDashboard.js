@@ -28,6 +28,8 @@ import { refreshCatalog } from "@/lib/refresh-catalog";
 import { uniqueSlug } from "@/lib/slug";
 
 import AdminShell, { ADMIN_TABS } from "./_admin/AdminShell";
+import InstallDialog from "./_admin/InstallDialog";
+import { useInstall } from "./_admin/use-install";
 import LiveScreen from "./_admin/LiveScreen";
 import { useVisits } from "./_admin/live-hooks";
 import OverviewTab from "./_admin/OverviewTab";
@@ -92,6 +94,8 @@ export default function AdminDashboard() {
   const [galleryFile, setGalleryFile] = useState(null);
   const [beforeFile, setBeforeFile] = useState(null);
   const [leadId, setLeadId] = useState("");
+  const [installOpen, setInstallOpen] = useState(false);
+  const install = useInstall();
   const [liveOpen, setLiveOpen] = useState(false);
   const [productsKey, setProductsKey] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -128,11 +132,20 @@ export default function AdminDashboard() {
     function syncFromHash() {
       const key = window.location.hash.replace("#", "");
       if (TAB_KEYS.includes(key)) setActiveTabState(key);
+      // Ana ekran kısayolu ve bildirim bağlantıları.
+      if (key === "canli") {
+        setLiveOpen(true);
+        window.history.replaceState(null, "", "#overview");
+      }
+      if (key.startsWith("talep=")) {
+        setLeadId(decodeURIComponent(key.slice(6)));
+        setActiveTab("leads");
+      }
     }
     syncFromHash();
     window.addEventListener("hashchange", syncFromHash);
     return () => window.removeEventListener("hashchange", syncFromHash);
-  }, []);
+  }, [setActiveTab]);
 
   /* ---------- Ayar taslağı ---------- */
 
@@ -245,6 +258,7 @@ export default function AdminDashboard() {
       paletteOpen
         ? [
             ...ADMIN_TABS.map((tab) => ({ id: `tab-${tab.key}`, group: "Bölüm", label: tab.label, icon: tab.icon, start: true, run: () => setActiveTab(tab.key) })),
+            { id: "ana-ekran", group: "Ekran", label: "Paneli ana ekrana ekle", note: "Telefon, tablet, bilgisayar uygulaması ve bildirim", icon: "phone", start: true, run: () => setInstallOpen(true) },
             { id: "canli", group: "Ekran", label: "Canlı ekranı aç", note: "Atölye TV'si için tam ekran", icon: "screen", start: true, run: () => setLiveOpen(true) },
             ...SETTINGS_SECTIONS.map((item) => ({
               id: `ayar-${item.key}`,
@@ -298,6 +312,7 @@ export default function AdminDashboard() {
 
   async function handleLogout() {
     await signOut(auth);
+    navigator.clearAppBadge?.().catch(() => undefined);
     router.replace("/login");
   }
 
@@ -625,6 +640,8 @@ export default function AdminDashboard() {
       dismissToast={() => setToast(null)}
       openPalette={() => setPaletteOpen(true)}
       openLive={() => setLiveOpen(true)}
+      openInstall={() => setInstallOpen(true)}
+      installed={install.state === "app"}
       alerts={alerts}
       overlays={
         <>
@@ -642,6 +659,7 @@ export default function AdminDashboard() {
               )}
             </WithVisits>
           ) : null}
+          {installOpen ? <InstallDialog install={install} alerts={alerts} onClose={() => setInstallOpen(false)} /> : null}
           {paletteOpen ? <CommandPalette items={paletteItems} onClose={() => setPaletteOpen(false)} /> : null}
           {openedLead ? (
             <LeadDrawer key={openedLead.id} lead={openedLead} onClose={() => setLeadId("")} saveLead={saveLead} removeLead={removeLead} />
@@ -669,6 +687,7 @@ export default function AdminDashboard() {
               openLead={setLeadId}
               openLive={() => setLiveOpen(true)}
               liveOpen={liveOpen}
+              openInstall={install.state === "app" || install.state === "installed" ? null : () => setInstallOpen(true)}
             />
           )}
         </WithVisits>

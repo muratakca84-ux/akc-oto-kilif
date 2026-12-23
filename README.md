@@ -57,3 +57,12 @@ Panel › Toplu Yükleme: şablon indir, doldur, Excel + fotoğrafları (ya da Z
 - `LiveScreen.jsx`: tam ekran TV panosu (üst çubuk, Genel bakış veya ⌘K). Yeni talepte koltuk müşterinin seçtiği renkle baştan giyinir. Müşteri soyadı kısaltılır, telefon gösterilmez. Aylık hedef ve ses tercihi o cihazın tarayıcısında saklanır.
 - Hesaplar `overview-data.js`, canlı ziyaret ve saat `live-hooks.js`, stiller `src/app/admin-overview.css`. Koltuk sitedeki `seat3d.js` ile aynıdır (`SeatStage.jsx`).
 - Ziyaretler `analyticsEvents` kaydından okunur (yalnız çerez izni verenler). Kurallar okumaya izin vermezse ziyaret kutuları gizlenir.
+
+## Panel uygulaması: ana ekrana ekleme (2026-12-23)
+
+- Manifest `/panel.webmanifest`, servis çalışanı `/panel-sw.js` (ikisi de route; App Hosting `public/` kökünü yayınlamayabiliyor). Servis çalışanı yalnız `/admin` kapsamındadır ve hiçbir şeyi önbelleğe almaz; bağlantı yoksa uyarı sayfası gösterir.
+- Kurulum penceresi `_admin/InstallDialog.jsx`, durum `use-install.js`, stiller `src/app/admin-app.css` (telefon alt menüsü dahil).
+- Simge ve iPhone açılış görselleri `public/images/panel/`; logo değişince `node tools/panel-app/simgeler.mjs`.
+- Kısayollar: `/admin#leads`, `#canli`, `#products`, `#bulk`; bildirim bağlantısı `#talep=<id>`.
+- Uygulama içinde oturum kalıcıdır, tarayıcıda pencereyle kapanır (`src/lib/installed-app.js`).
+- Bildirim ve simge sayısı panel açıkken güncellenir. Panel kapalıyken bildirim için sunucudan push gerekir, henüz yok.

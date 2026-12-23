@@ -29,6 +29,8 @@ export default function AdminShell({
   dismissToast,
   openPalette,
   openLive,
+  openInstall,
+  installed,
   alerts,
   overlays,
 }) {
@@ -79,6 +81,13 @@ export default function AdminShell({
           ))}
         </nav>
 
+        {installed ? null : (
+          <button type="button" className="adm-nav-item adm-nav-install" onClick={openInstall}>
+            <AdminIcon name="phone" />
+            <span>Ana ekrana ekle</span>
+          </button>
+        )}
+
         <div className="adm-user">
           <span className="adm-avatar">{String(displayName).charAt(0).toUpperCase()}</span>
           <div className="adm-user-info">
@@ -116,7 +125,7 @@ export default function AdminShell({
             <AdminIcon name="screen" size={16} /> Canlı ekran
           </button>
           {alerts?.permission === "default" ? (
-            <button type="button" className="adm-btn adm-btn--ghost" onClick={alerts.enable} title="Panel açıkken yeni talep gelince bilgisayar bildirimi göster">
+            <button type="button" className="adm-btn adm-btn--ghost" onClick={alerts.enable} title="Panel açıkken yeni talep gelince bildirim göster">
               <AdminIcon name="bell" size={16} />
               <span className="adm-hide-sm">Bildirim aç</span>
             </button>
@@ -129,6 +138,23 @@ export default function AdminShell({
 
         <main className="adm-content">{children}</main>
       </div>
+
+      <nav className="adm-tabbar" aria-label="Hızlı menü">
+        {["overview", "leads", "products", "gallery"].map((key) => {
+          const tab = ADMIN_TABS.find((item) => item.key === key);
+          return (
+            <button key={key} type="button" className={activeTab === key ? "is-active" : ""} aria-current={activeTab === key ? "page" : undefined} onClick={() => go(key)}>
+              <AdminIcon name={tab.icon} size={22} />
+              {tab.label}
+              {key === "leads" && counts.newLeads ? <em>{counts.newLeads}</em> : null}
+            </button>
+          );
+        })}
+        <button type="button" onClick={() => setMenuOpen(true)} aria-expanded={menuOpen}>
+          <AdminIcon name="menu" size={22} />
+          Menü
+        </button>
+      </nav>
 
       {overlays}
 

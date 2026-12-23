@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import AdminIcon from "./AdminIcon";
 import { Card } from "./AdminUI";
@@ -41,7 +42,46 @@ function Spark({ values }) {
   );
 }
 
-export default function OverviewTab({ counts, leads, products, galleryItems, visits, visitAccess, settings, userName, setActiveTab, openSettings, openLead, openLive, liveOpen }) {
+const INVITE_KEY = "akc-panel-ekle-gizle";
+
+/** Ana ekrana ekleme çağrısı; kapatılınca o cihazda bir daha çıkmaz (sol menüden yine açılır). */
+function InstallInvite({ onOpen }) {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(INVITE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  if (hidden) return null;
+
+  function hide() {
+    setHidden(true);
+    try {
+      localStorage.setItem(INVITE_KEY, "1");
+    } catch {
+      // Gizli pencerede yalnız bu açılışta kapanır.
+    }
+  }
+
+  return (
+    <div className="adm-invite">
+      <Image src="/images/panel/simge-192.png" alt="" width={44} height={44} unoptimized />
+      <span>
+        <strong>Panel ana ekranınızda dursun</strong>
+        <small>Uygulama gibi tek dokunuşla açılır.</small>
+      </span>
+      <button type="button" className="adm-btn adm-btn--primary" onClick={onOpen}>
+        Ekle
+      </button>
+      <button type="button" className="adm-icon-btn" onClick={hide} aria-label="Bir daha gösterme">
+        <AdminIcon name="close" size={16} />
+      </button>
+    </div>
+  );
+}
+
+export default function OverviewTab({ counts, leads, products, galleryItems, visits, visitAccess, settings, userName, setActiveTab, openSettings, openLead, openLive, liveOpen, openInstall }) {
   const now = useMinute();
   const [series, setSeries] = useState("leads");
   const stats = useMemo(() => buildStats({ leads, visits, products, now }), [leads, visits, products, now]);
@@ -86,6 +126,8 @@ export default function OverviewTab({ counts, leads, products, galleryItems, vis
         {liveOpen ? null : <SeatStage look={look} />}
         <p className="adm-hero-look">{leads[0] ? `Son talep: ${look.label}` : look.label}</p>
       </section>
+
+      {openInstall ? <InstallInvite onOpen={openInstall} /> : null}
 
       <div className="adm-metrics">
         {metrics.map((item, index) => (

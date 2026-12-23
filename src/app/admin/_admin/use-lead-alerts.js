@@ -19,22 +19,34 @@ export function useLeadAlerts({ leads, ready, newCount, showToast, openLead }) {
     const text = [fresh[0].name || "Yeni müşteri", fresh[0].vehicle].filter(Boolean).join(", ");
     showToast(fresh.length > 1 ? `${fresh.length} yeni talep geldi.` : `Yeni talep: ${text}`);
     if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-      try {
-        const note = new Notification("Yeni teklif talebi", { body: text, icon: "/images/akc-logo-square.webp", tag: fresh[0].id });
+      const options = { body: text, icon: "/images/panel/simge-192.png", badge: "/images/panel/rozet-96.png", tag: fresh[0].id, data: { leadId: fresh[0].id } };
+      navigator.serviceWorker?.getRegistration("/admin").then((worker) => {
+        // Telefonlar bildirimi yalnız servis çalışanından kabul eder; tıklama panel-sw.js'de.
+        if (worker?.active) return worker.showNotification("Yeni teklif talebi", options);
+        const note = new Notification("Yeni teklif talebi", options);
         note.onclick = () => {
           window.focus();
           openLead(fresh[0].id);
           note.close();
         };
-      } catch {
-        // Bazı telefon tarayıcıları sayfadan bildirim açmaya izin vermez; uyarı kutusu yeterli.
-      }
+        return undefined;
+      }).catch(() => undefined);
     }
   }, [leads, ready, showToast, openLead]);
 
   useEffect(() => {
     document.title = newCount ? `(${newCount}) ${TITLE}` : TITLE;
-  }, [newCount]);
+    // Ana ekran simgesindeki sayı.
+    if (ready) navigator.setAppBadge?.(newCount).catch(() => undefined);
+  }, [newCount, ready]);
+
+  useEffect(() => {
+    const onMessage = (event) => {
+      if (event.data?.type === "talep" && event.data.leadId) openLead(event.data.leadId);
+    };
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+  }, [openLead]);
 
   return {
     permission,
