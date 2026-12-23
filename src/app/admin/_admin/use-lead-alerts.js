@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 const TITLE = "AKC Admin Panel";
 
 /** Panel açıkken gelen yeni talep: uyarı kutusu, sekme başlığında sayı ve izin verildiyse tarayıcı bildirimi. */
 export function useLeadAlerts({ leads, ready, newCount, showToast, openLead }) {
   const known = useRef(null);
-  const [permission, setPermission] = useState(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
 
   useEffect(() => {
     if (!ready) return;
@@ -47,9 +46,4 @@ export function useLeadAlerts({ leads, ready, newCount, showToast, openLead }) {
     navigator.serviceWorker?.addEventListener("message", onMessage);
     return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
   }, [openLead]);
-
-  return {
-    permission,
-    enable: async () => setPermission(await Notification.requestPermission()),
-  };
 }

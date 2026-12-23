@@ -247,8 +247,26 @@
   border-radius: var(--a-radius);
 }
 
-.adm-install-note span {
-  flex: 1;
+.adm-install-note > span:not(.adm-install-note-actions) {
+  flex: 1 1 180px;
+}
+
+.adm-install-note.is-on > svg {
+  color: var(--a-success);
+}
+
+.adm-install-note.is-failed > svg,
+.adm-install-note.is-denied > svg {
+  color: #b42318;
+}
+
+.adm-install-note {
+  flex-wrap: wrap;
+}
+
+.adm-install-note-actions {
+  display: flex;
+  gap: 4px;
 }
 
 /* ---------- Telefon alt menüsü ---------- */

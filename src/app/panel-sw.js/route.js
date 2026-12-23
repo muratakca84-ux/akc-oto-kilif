@@ -16,6 +16,20 @@ self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate") return;
   event.respondWith(fetch(event.request).catch(() => new Response(OFFLINE, { headers: { "Content-Type": "text/html; charset=utf-8" } })));
 });
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data.json(); } catch {}
+  // iPhone, bildirim göstermeyen push'larda izni geri alır; içerik okunamasa da bir şey gösterilir.
+  const work = [self.registration.showNotification(data.title || "Yeni talep", {
+    body: data.body || "Ayrıntı için paneli açın.",
+    icon: "/images/panel/simge-192.png",
+    badge: "/images/panel/rozet-96.png",
+    tag: data.tag || "talep",
+    data: { leadId: data.leadId || "" },
+  })];
+  if (typeof data.count === "number" && self.navigator.setAppBadge) work.push(self.navigator.setAppBadge(data.count).catch(() => {}));
+  event.waitUntil(Promise.all(work));
+});
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const leadId = event.notification.data && event.notification.data.leadId;
@@ -23,7 +37,7 @@ self.addEventListener("notificationclick", (event) => {
     const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const page = pages.find((item) => new URL(item.url).pathname === "/admin");
     if (page) {
-      page.postMessage({ type: "talep", leadId });
+      if (leadId) page.postMessage({ type: "talep", leadId });
       return page.focus();
     }
     return self.clients.openWindow("/admin#" + (leadId ? "talep=" + encodeURIComponent(leadId) : "leads"));

@@ -41,6 +41,16 @@ function PhotoThumbs({ files, onRemove }) {
   );
 }
 
+/** İşletmenin telefonuna bildirim gider. Başarısız olsa da talep kayıtlıdır; müşteriye yansıtılmaz. */
+function notifyBusiness(id) {
+  fetch("/api/talep-bildir", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
 /** Teklif formu: araç marka/model/yıl, isteğe bağlı fotoğraf (Storage), KVKK onayı → Firestore leads. */
 export default function LeadForm({ form, setForm }) {
   const [photos, setPhotos] = useState([]);
@@ -107,14 +117,16 @@ export default function LeadForm({ form, setForm }) {
     };
 
     try {
+      let saved;
       try {
-        await addDoc(collection(db, "leads"), { ...base, ...extra });
+        saved = await addDoc(collection(db, "leads"), { ...base, ...extra });
       } catch (error) {
         // Kurallar yeni alanlara izin vermiyorsa eski şemayla tekrar dene; fotoğraf bağlantıları mesaja eklenir.
         if (error?.code !== "permission-denied" || !Object.keys(extra).length) throw error;
         const message = photoUrls.length ? `${base.message}\n\nFotoğraflar:\n${photoUrls.join("\n")}` : base.message;
-        await addDoc(collection(db, "leads"), { ...base, message });
+        saved = await addDoc(collection(db, "leads"), { ...base, message });
       }
+      notifyBusiness(saved.id);
 
       trackEvent("generate_lead", {
         contact_method: "contact_form",

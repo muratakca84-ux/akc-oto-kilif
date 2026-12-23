@@ -31,7 +31,7 @@ export default function AdminShell({
   openLive,
   openInstall,
   installed,
-  alerts,
+  push,
   overlays,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -81,12 +81,10 @@ export default function AdminShell({
           ))}
         </nav>
 
-        {installed ? null : (
-          <button type="button" className="adm-nav-item adm-nav-install" onClick={openInstall}>
-            <AdminIcon name="phone" />
-            <span>Ana ekrana ekle</span>
-          </button>
-        )}
+        <button type="button" className={`adm-nav-item ${installed ? "" : "adm-nav-install"}`} onClick={openInstall}>
+          <AdminIcon name={installed ? "bell" : "phone"} />
+          <span>{installed ? "Bildirimler" : "Ana ekrana ekle"}</span>
+        </button>
 
         <div className="adm-user">
           <span className="adm-avatar">{String(displayName).charAt(0).toUpperCase()}</span>
@@ -124,8 +122,8 @@ export default function AdminShell({
           <button type="button" className="adm-btn adm-btn--ghost adm-hide-sm" onClick={openLive}>
             <AdminIcon name="screen" size={16} /> Canlı ekran
           </button>
-          {alerts?.permission === "default" ? (
-            <button type="button" className="adm-btn adm-btn--ghost" onClick={alerts.enable} title="Panel açıkken yeni talep gelince bildirim göster">
+          {push.state === "off" || push.state === "failed" ? (
+            <button type="button" className="adm-btn adm-btn--ghost" onClick={openInstall} aria-label="Bildirimleri aç" title="Uygulama kapalıyken de yeni talep bildirimi alın">
               <AdminIcon name="bell" size={16} />
               <span className="adm-hide-sm">Bildirim aç</span>
             </button>

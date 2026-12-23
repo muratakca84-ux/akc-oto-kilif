@@ -29,6 +29,7 @@ import { uniqueSlug } from "@/lib/slug";
 
 import AdminShell, { ADMIN_TABS } from "./_admin/AdminShell";
 import InstallDialog from "./_admin/InstallDialog";
+import { dropPush, usePush } from "./_admin/use-push";
 import { useInstall } from "./_admin/use-install";
 import LiveScreen from "./_admin/LiveScreen";
 import { useVisits } from "./_admin/live-hooks";
@@ -240,7 +241,8 @@ export default function AdminDashboard() {
 
   /* ---------- Yeni talep uyarısı ve hızlı arama ---------- */
 
-  const alerts = useLeadAlerts({ leads, ready: leadsReady, newCount: counts.newLeads, showToast, openLead: setLeadId });
+  const push = usePush({ ready: authState === "admin" });
+  useLeadAlerts({ leads, ready: leadsReady, newCount: counts.newLeads, showToast, openLead: setLeadId });
 
   useEffect(() => {
     const onKey = (event) => {
@@ -258,7 +260,7 @@ export default function AdminDashboard() {
       paletteOpen
         ? [
             ...ADMIN_TABS.map((tab) => ({ id: `tab-${tab.key}`, group: "Bölüm", label: tab.label, icon: tab.icon, start: true, run: () => setActiveTab(tab.key) })),
-            { id: "ana-ekran", group: "Ekran", label: "Paneli ana ekrana ekle", note: "Telefon, tablet, bilgisayar uygulaması ve bildirim", icon: "phone", start: true, run: () => setInstallOpen(true) },
+            { id: "ana-ekran", group: "Ekran", label: "Ana ekrana ekle ve bildirimler", note: "Telefon, tablet, bilgisayar uygulaması", icon: "phone", start: true, run: () => setInstallOpen(true) },
             { id: "canli", group: "Ekran", label: "Canlı ekranı aç", note: "Atölye TV'si için tam ekran", icon: "screen", start: true, run: () => setLiveOpen(true) },
             ...SETTINGS_SECTIONS.map((item) => ({
               id: `ayar-${item.key}`,
@@ -311,6 +313,8 @@ export default function AdminDashboard() {
   }
 
   async function handleLogout() {
+    // Çıkış yapılan cihaza bildirim gitmesin; bağlantı yavaşsa çıkışı bekletme.
+    await Promise.race([dropPush().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 3000))]);
     await signOut(auth);
     navigator.clearAppBadge?.().catch(() => undefined);
     router.replace("/login");
@@ -642,7 +646,7 @@ export default function AdminDashboard() {
       openLive={() => setLiveOpen(true)}
       openInstall={() => setInstallOpen(true)}
       installed={install.state === "app"}
-      alerts={alerts}
+      push={push}
       overlays={
         <>
           {liveOpen ? (
@@ -659,7 +663,7 @@ export default function AdminDashboard() {
               )}
             </WithVisits>
           ) : null}
-          {installOpen ? <InstallDialog install={install} alerts={alerts} onClose={() => setInstallOpen(false)} /> : null}
+          {installOpen ? <InstallDialog install={install} push={push} onClose={() => setInstallOpen(false)} /> : null}
           {paletteOpen ? <CommandPalette items={paletteItems} onClose={() => setPaletteOpen(false)} /> : null}
           {openedLead ? (
             <LeadDrawer key={openedLead.id} lead={openedLead} onClose={() => setLeadId("")} saveLead={saveLead} removeLead={removeLead} />

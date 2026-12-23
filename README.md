@@ -65,4 +65,4 @@ Panel › Toplu Yükleme: şablon indir, doldur, Excel + fotoğrafları (ya da Z
 - Simge ve iPhone açılış görselleri `public/images/panel/`; logo değişince `node tools/panel-app/simgeler.mjs`.
 - Kısayollar: `/admin#leads`, `#canli`, `#products`, `#bulk`; bildirim bağlantısı `#talep=<id>`.
 - Uygulama içinde oturum kalıcıdır, tarayıcıda pencereyle kapanır (`src/lib/installed-app.js`).
-- Bildirim ve simge sayısı panel açıkken güncellenir. Panel kapalıyken bildirim için sunucudan push gerekir, henüz yok.
+- **Kapalıyken bildirim (Web Push):** form talebi kaydedince `/api/talep-bildir` çağrılır, `src/lib/panel-push.js` kayıtlı cihazlara gönderir. Cihaz kaydı `/api/panel-bildirim` (yönetici oturumu ister), panel tarafı `_admin/use-push.js`. Sunucu App Hosting'in kendi kimliğiyle (Admin SDK) çalışır; ayrı gizli anahtar gerekmez. Koleksiyonlar `panelSunucu`, `panelAboneler`, `panelBildirim` yalnız sunucudan kullanılır, istemci kurallarında açılmamalı.

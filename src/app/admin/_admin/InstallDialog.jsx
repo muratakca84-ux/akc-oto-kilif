@@ -28,8 +28,8 @@ const STEPS = {
   ],
 };
 
-/** Ana ekrana ekleme penceresi. Uygulamanın içindeyken bildirim durumunu gösterir. */
-export default function InstallDialog({ install, alerts, onClose }) {
+/** Ana ekrana ekleme penceresi. Bildirim ayarı da buradadır. */
+export default function InstallDialog({ install, push, onClose }) {
   const ref = useRef(null);
   const [own] = useState(detectDevice);
   const [device, setDevice] = useState(own);
@@ -64,7 +64,6 @@ export default function InstallDialog({ install, alerts, onClose }) {
         {added ? (
           <>
             <p>{install.state === "app" ? "Şu an uygulamanın içindesiniz." : "AKC Panel yüklendi. Artık simgesinden açabilirsiniz."}</p>
-            <NotificationRow alerts={alerts} />
           </>
         ) : (
           <>
@@ -105,29 +104,46 @@ export default function InstallDialog({ install, alerts, onClose }) {
             )}
           </>
         )}
+        <NotificationRow push={push} />
       </div>
     </dialog>
   );
 }
 
-function NotificationRow({ alerts }) {
-  const { permission } = alerts;
-  if (permission === "unsupported") return null;
+const PUSH_TEXT = {
+  install: ["Yeni talep bildirimi", "iPhone'da önce paneli ana ekrana ekleyin, bildirimi uygulamanın içinden açın."],
+  denied: ["Bildirimlere izin verilmemiş", "Telefonda Ayarlar › Bildirimler, bilgisayarda adres çubuğundaki site ayarlarından izin verin."],
+  off: ["Yeni talep bildirimi", "Uygulama kapalıyken de haber verir."],
+  working: ["Bildirimler açılıyor…", "Birkaç saniye sürebilir."],
+  on: ["Bildirimler açık", "Uygulama kapalıyken de yeni talep gelince haber verir."],
+  failed: ["Bildirim açılamadı", "İnternet bağlantınızı kontrol edip yeniden deneyin."],
+};
+
+function NotificationRow({ push }) {
+  const text = PUSH_TEXT[push.state];
+  if (!text) return null;
+  const canEnable = push.state === "off" || push.state === "failed";
   return (
-    <div className="adm-install-note">
+    <div className={`adm-install-note is-${push.state}`} role="status">
       <AdminIcon name="bell" size={20} />
       <span>
-        <strong>{permission === "granted" ? "Bildirimler açık" : permission === "denied" ? "Bildirimler kapalı" : "Yeni talep bildirimi"}</strong>
-        <small>
-          {permission === "denied"
-            ? "Telefonun Ayarlar › Bildirimler bölümünden AKC Panel'e izin verin."
-            : "Panel açıkken yeni talep gelince haber verir, simgede bekleyen talep sayısını gösterir."}
-        </small>
+        <strong>{text[0]}</strong>
+        <small>{text[1]}</small>
       </span>
-      {permission === "default" ? (
-        <button type="button" className="adm-btn adm-btn--primary" onClick={alerts.enable}>
-          Aç
+      {canEnable ? (
+        <button type="button" className="adm-btn adm-btn--primary" onClick={push.enable}>
+          {push.state === "failed" ? "Yeniden dene" : "Bildirimi aç"}
         </button>
+      ) : null}
+      {push.state === "on" ? (
+        <span className="adm-install-note-actions">
+          <button type="button" className="adm-btn adm-btn--secondary" onClick={push.enable}>
+            Deneme gönder
+          </button>
+          <button type="button" className="adm-btn adm-btn--ghost" onClick={push.disable}>
+            Kapat
+          </button>
+        </span>
       ) : null}
     </div>
   );
