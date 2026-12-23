@@ -1,6 +1,7 @@
 import "../admin.css";
 import "../admin-overview.css";
 import "../admin-app.css";
+import "../admin-analytics.css";
 import { SPLASH_IMAGES } from "./_admin/app-screens";
 
 export const metadata = {

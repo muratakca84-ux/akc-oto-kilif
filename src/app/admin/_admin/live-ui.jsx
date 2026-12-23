@@ -66,21 +66,28 @@ const curve = (points) =>
     return `${path} C${mid},${py} ${mid},${y} ${x},${y}`;
   }, "");
 
-/** Yumuşak alan grafiği; üzerinde gezinince günün değeri çıkar. data: [{ key, date, value }] */
-export function AreaChart({ data, unit, height = 220 }) {
+const shortDay = (date) => date.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+
+/**
+ * Yumuşak alan grafiği; üzerinde gezinince değer çıkar.
+ * data: [{ key, date, value, before?, future? }]. before verilirse önceki dönem kesik çizgiyle görünür.
+ */
+export function AreaChart({ data, unit, height = 220, label = shortDay, endLabel = "Bugün", beforeLabel = "" }) {
   const [active, setActive] = useState(null);
-  const max = Math.max(4, ...data.map((item) => item.value));
-  const points = data.map((item, index) => [(index / (data.length - 1)) * 100, 96 - (item.value / max) * 88]);
+  const now = data.filter((item) => !item.future);
+  const max = Math.max(4, ...now.map((item) => item.value), ...(beforeLabel ? data.map((item) => item.before) : []));
+  const at = (value, index) => [(index / (data.length - 1)) * 100, 96 - (value / max) * 88];
+  const points = now.map((item, index) => at(item.value, index));
   const line = curve(points);
-  const short = (date) => date.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
-  const shown = active === null ? null : data[active];
+  const index = active === null ? null : Math.min(active, now.length - 1);
+  const shown = index === null ? null : now[index];
 
   return (
     <div
       className="adm-area"
       style={{ height }}
       role="img"
-      aria-label={data.map((item) => `${short(item.date)}: ${item.value} ${unit}`).join(", ")}
+      aria-label={now.map((item) => `${label(item.date)}: ${item.value} ${unit}`).join(", ")}
       onPointerMove={(event) => {
         const box = event.currentTarget.getBoundingClientRect();
         setActive(Math.min(data.length - 1, Math.max(0, Math.round(((event.clientX - box.left) / box.width) * (data.length - 1)))));
@@ -97,25 +104,29 @@ export function AreaChart({ data, unit, height = 220 }) {
         {[8, 52, 96].map((y) => (
           <line key={y} x1="0" x2="100" y1={y} y2={y} vectorEffect="non-scaling-stroke" />
         ))}
-        <g key={unit} className="adm-area-draw">
-          <path d={`${line} L100,96 L0,96 Z`} fill="url(#adm-area-fill)" />
+        <g key={`${unit}-${data.length}`} className="adm-area-draw">
+          {beforeLabel ? <path d={curve(data.map((item, order) => at(item.before, order)))} className="is-before" vectorEffect="non-scaling-stroke" /> : null}
+          <path d={`${line} L${points.at(-1)[0]},96 L0,96 Z`} fill="url(#adm-area-fill)" />
           <path d={line} className="is-line" vectorEffect="non-scaling-stroke" />
         </g>
       </svg>
       <span className="adm-area-max">{max}</span>
       {shown ? (
-        <div className={`adm-area-tip ${active > data.length / 2 ? "is-left" : ""}`} style={{ left: `${points[active][0]}%`, "--y": `${points[active][1]}%` }}>
+        <div className={`adm-area-tip ${index > data.length / 2 ? "is-left" : ""}`} style={{ left: `${points[index][0]}%`, "--y": `${points[index][1]}%` }}>
           <b />
           <p>
             <strong>{shown.value}</strong> {unit}
-            <small>{short(shown.date)}</small>
+            <small>
+              {label(shown.date)}
+              {beforeLabel ? `, ${beforeLabel.toLocaleLowerCase("tr")} ${shown.before}` : ""}
+            </small>
           </p>
         </div>
       ) : null}
       <footer aria-hidden="true">
-        <span>{short(data[0].date)}</span>
-        <span>{short(data[Math.floor(data.length / 2)].date)}</span>
-        <span>Bugün</span>
+        <span>{label(data[0].date)}</span>
+        <span>{label(data[Math.floor(data.length / 2)].date)}</span>
+        <span>{endLabel}</span>
       </footer>
     </div>
   );

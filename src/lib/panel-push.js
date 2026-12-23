@@ -1,26 +1,16 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { applicationDefault, getApp, getApps, initializeApp } from "firebase-admin/app";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue } from "firebase-admin/firestore";
 import { generateRequestDetails, generateVAPIDKeys } from "web-push";
+import { adminDb as db, EMULATOR } from "@/lib/admin-db";
 import { SITE_URL } from "@/lib/seo";
 
 // Panel bildirimleri (Web Push). Üç koleksiyon yalnız sunucudan okunur/yazılır:
 //   panelSunucu/vapid        imza anahtarı, ilk kullanımda üretilir
 //   panelAboneler/{özet}     bildirimi açan cihazlar
 //   panelBildirim/{talepId}  gönderilenler; aynı talep iki kez bildirilmez
-const EMULATOR = process.env.NEXT_PUBLIC_FIREBASE_EMULATOR === "1";
-const APP_NAME = "panel-push";
 const LEAD_MAX_AGE = 15 * 60000;
 const PUSH_HOSTS = /^(fcm\.googleapis\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*notify\.windows\.com)$/;
-
-function db() {
-  if (EMULATOR) process.env.FIRESTORE_EMULATOR_HOST ||= "127.0.0.1:8980";
-  const app = getApps().some((item) => item.name === APP_NAME)
-    ? getApp(APP_NAME)
-    : initializeApp(EMULATOR ? { projectId: "demo-akc" } : { projectId: "akc-oto-kilif", credential: applicationDefault() }, APP_NAME);
-  return getFirestore(app);
-}
 
 let keysPromise = null;
 

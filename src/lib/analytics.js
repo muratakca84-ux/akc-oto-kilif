@@ -12,6 +12,9 @@ export function trackEvent(eventName, parameters = {}) {
   if (typeof window.gtag === "function") {
     window.gtag("event", eventName, parameters);
   }
+
+  // Panel analitiği (AnalyticsTracker dinler, yalnız izin varsa kaydeder).
+  window.dispatchEvent(new CustomEvent("akc-event", { detail: { eventName, parameters } }));
 }
 
 export function getAnalyticsConsent() {

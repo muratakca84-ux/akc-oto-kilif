@@ -1,43 +1,31 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { getAnalyticsConsent, trackEvent } from "@/lib/analytics";
+import { isSkipped, recordVisit } from "@/lib/visit-recorder";
 
-const TRACK_LOCALHOST =
-  process.env.NEXT_PUBLIC_TRACK_LOCALHOST === "true";
+const TRACK_LOCALHOST = process.env.NEXT_PUBLIC_TRACK_LOCALHOST === "true";
+const PRIVATE_PATH = /^\/(admin|login|register|profil|onizleme)(\/|$)/;
+const PING_MS = 30000;
 
-const ENABLE_FIRESTORE_ANALYTICS =
-  process.env.NEXT_PUBLIC_ENABLE_FIRESTORE_ANALYTICS !== "false";
-
-function isLocalhost() {
-  if (typeof window === "undefined") return true;
-
-  return ["localhost", "127.0.0.1", "0.0.0.0"].includes(
-    window.location.hostname
-  );
+function canRecord() {
+  if (getAnalyticsConsent() !== "granted" || isSkipped()) return false;
+  if (window.self !== window.top) return false; // panel önizlemesi ziyaret sayılmaz
+  if (PRIVATE_PATH.test(window.location.pathname)) return false;
+  return TRACK_LOCALHOST || !["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname);
 }
 
-function safeText(value, maxLength = 500) {
-  return String(value || "").slice(0, maxLength);
-}
-
-function getDeviceType() {
-  if (typeof navigator === "undefined") return "unknown";
-
-  const ua = navigator.userAgent.toLowerCase();
-
-  if (/mobile|iphone|android/.test(ua)) return "mobile";
-  if (/ipad|tablet/.test(ua)) return "tablet";
-
-  return "desktop";
+/** Site olayının paneldeki karşılığı: [tür, etiket]. */
+function toVisit({ eventName, parameters }) {
+  if (eventName === "generate_lead") return parameters.contact_method === "contact_form" ? ["form"] : ["contact", parameters.contact_method];
+  if (eventName === "vehicle_find") return ["vehicle", parameters.vehicle];
+  if (eventName === "material_pick") return ["material", [parameters.material, parameters.color].filter(Boolean).join(", ")];
+  return null;
 }
 
 export default function AnalyticsTracker() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [consent, setConsent] = useState("pending");
 
   useEffect(() => {
@@ -47,44 +35,29 @@ export default function AnalyticsTracker() {
     return () => window.removeEventListener("akc-consent-updated", handleConsent);
   }, []);
 
-  const path = useMemo(() => {
-    const query = searchParams?.toString();
-    return query ? `${pathname}?${query}` : pathname || "/";
-  }, [pathname, searchParams]);
+  useEffect(() => {
+    if (consent === "granted" && canRecord()) recordVisit("pageview");
+  }, [pathname, consent]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (consent !== "granted") return;
-    if (window.self !== window.top) return; // panel önizlemesi ziyaret sayılmaz
-    if (isLocalhost() && !TRACK_LOCALHOST) return;
-
-    const sessionKey = `akc-pageview-${path}`;
-
-    if (sessionStorage.getItem(sessionKey)) {
-      return;
-    }
-
-    sessionStorage.setItem(sessionKey, "1");
-
-    if (!ENABLE_FIRESTORE_ANALYTICS) return;
-
-    const record = {
-      eventType: "pageview",
-      path,
-      pageTitle: safeText(document.title, 180),
-      referrer: safeText(document.referrer, 500),
-      userAgent: safeText(navigator.userAgent, 500),
-      deviceType: getDeviceType(),
-      language: safeText(navigator.language, 40),
-      screenWidth: window.screen?.width || null,
-      screenHeight: window.screen?.height || null,
-      timezone:
-        Intl.DateTimeFormat().resolvedOptions().timeZone || "",
-      createdAt: serverTimestamp(),
+    if (consent !== "granted") return undefined;
+    const ping = () => document.visibilityState === "visible" && canRecord() && recordVisit("ping");
+    const leave = () => canRecord() && recordVisit("leave");
+    const onEvent = (event) => {
+      const visit = toVisit(event.detail);
+      if (visit && canRecord()) recordVisit(...visit);
     };
-
-    addDoc(collection(db, "analyticsEvents"), record).catch(() => undefined);
-  }, [path, consent]);
+    const timer = setInterval(ping, PING_MS);
+    document.addEventListener("visibilitychange", ping);
+    window.addEventListener("pagehide", leave);
+    window.addEventListener("akc-event", onEvent);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", ping);
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("akc-event", onEvent);
+    };
+  }, [consent]);
 
   useEffect(() => {
     function handleClick(event) {
@@ -92,7 +65,7 @@ export default function AnalyticsTracker() {
       if (!link || getAnalyticsConsent() !== "granted") return;
 
       const href = link.getAttribute("href") || "";
-      const label = safeText(link.textContent, 120).trim();
+      const label = String(link.textContent || "").slice(0, 120).trim();
       let eventName = "select_content";
       let contactMethod = "internal_link";
 

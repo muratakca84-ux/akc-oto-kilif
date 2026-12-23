@@ -66,3 +66,10 @@ Panel › Toplu Yükleme: şablon indir, doldur, Excel + fotoğrafları (ya da Z
 - Kısayollar: `/admin#leads`, `#canli`, `#products`, `#bulk`; bildirim bağlantısı `#talep=<id>`.
 - Uygulama içinde oturum kalıcıdır, tarayıcıda pencereyle kapanır (`src/lib/installed-app.js`).
 - **Kapalıyken bildirim (Web Push):** form talebi kaydedince `/api/talep-bildir` çağrılır, `src/lib/panel-push.js` kayıtlı cihazlara gönderir. Cihaz kaydı `/api/panel-bildirim` (yönetici oturumu ister), panel tarafı `_admin/use-push.js`. Sunucu App Hosting'in kendi kimliğiyle (Admin SDK) çalışır; ayrı gizli anahtar gerekmez. Koleksiyonlar `panelSunucu`, `panelAboneler`, `panelBildirim` yalnız sunucudan kullanılır, istemci kurallarında açılmamalı.
+
+## Analitik (canlı ziyaret raporu)
+
+- **Kayıt:** yalnız çerez izni verilince. `AnalyticsTracker` → `src/lib/visit-recorder.js` → `POST /api/olay` → Firestore `analyticsEvents` (pageview, contact, vehicle, material, form) ve `analyticsLive/{ziyaret}` (şu an sitede olanlar; 30 sn'de bir yenilenir, 80 sn sonra düşer). IP, ad, telefon yazılmaz. Sunucu yazamazsa sayfa görüntüleme eski yoldan doğrudan Firestore'a gider.
+- **Okuma:** `GET /api/analitik` (yönetici oturumu). Panel ilk istekte dönemi, sonra 8 saniyede bir yalnız yeni kayıtları alır (`_admin/use-traffic.js`). Sunucu yanıt vermezse doğrudan Firestore dinlenir.
+- **Hesaplar:** `_admin/traffic-report.js`, testi `npm run test:trafik`. Önceki dönem aynı saate kadar alınır; eski kayıtlarda ziyaret kimliği olmadığı için onlarla ziyaret karşılaştırılmaz.
+- Yerelde denemek için derlemede `NEXT_PUBLIC_TRACK_LOCALHOST=true`. İzleyici olmayan tarayıcı kimlikleri (headless) bot sayılır.

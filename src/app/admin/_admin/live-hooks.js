@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useSyncExternalStore } from "react";
 import { CHART_DAYS } from "./overview-data";
+import { useTraffic } from "./use-traffic";
 
 const subscribe = (ms) => (notify) => {
   const timer = setInterval(notify, ms);
@@ -20,18 +19,8 @@ export const useMinute = () => useSyncExternalStore(everyMinute, () => Math.floo
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 export const isReduced = () => typeof window !== "undefined" && window.matchMedia(reducedQuery).matches;
 
-/** Son 14 günün ziyaretleri, canlı. Kurallar izin vermezse access = "restricted". */
+/** Son 14 günün ziyaretleri, canlı. Hiçbir yoldan okunamıyorsa access = "restricted". */
 export function useVisits() {
-  const [state, setState] = useState({ items: [], access: "loading" });
-  useEffect(() => {
-    const from = new Date();
-    from.setHours(0, 0, 0, 0);
-    from.setDate(from.getDate() - CHART_DAYS + 1);
-    return onSnapshot(
-      query(collection(db, "analyticsEvents"), where("createdAt", ">=", from), orderBy("createdAt", "desc"), limit(800)),
-      (snapshot) => setState({ items: snapshot.docs.map((item) => ({ id: item.id, ...item.data({ serverTimestamps: "estimate" }) })), access: "ready" }),
-      () => setState({ items: [], access: "restricted" })
-    );
-  }, []);
-  return state;
+  const { events, status } = useTraffic({ days: CHART_DAYS, every: 20000 });
+  return { items: events, access: status === "failed" ? "restricted" : status === "loading" ? "loading" : "ready" };
 }

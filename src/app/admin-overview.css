@@ -46,7 +46,8 @@
   }
 }
 
-.adm-content:has(> .adm-over) {
+.adm-content:has(> .adm-over),
+.adm-content:has(> .trf) {
   max-width: 1640px;
 }
 

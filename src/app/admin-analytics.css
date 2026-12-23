@@ -1,0 +1,496 @@
+/* =========================================================
+   PANEL: Analitik, canlı ziyaret raporu (Genel bakış ile aynı dil)
+   ========================================================= */
+
+.trf {
+  --konyak: #d08b4c;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trf,
+.trf-body {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.trf-body {
+  transition: opacity 0.25s ease;
+}
+
+.trf-body.is-waiting {
+  opacity: 0.45;
+}
+
+.trf .adm-grid.adm-grid {
+  margin: 0;
+  align-items: stretch;
+}
+
+/* ---------- Canlı bant ---------- */
+
+.trf-live {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 1.3fr) minmax(0, 1.2fr);
+  gap: 36px;
+  padding: 26px 30px;
+  border-radius: 14px;
+  background: radial-gradient(60% 130% at 12% 50%, #33445c 0%, #17263b 52%, #0b1626 100%);
+  color: #eaf0f7;
+}
+
+.adm .trf-live h3 {
+  margin-bottom: 12px;
+  color: #b9c7d9;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.trf-live-now > strong {
+  display: block;
+  margin-top: 14px;
+  font-family: var(--font-display);
+  font-size: 84px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.trf-live-now > span {
+  color: #cbd6e4;
+}
+
+.trf-status {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  color: #cbd6e4;
+  font-size: 13px;
+}
+
+.trf-status i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8695a8;
+}
+
+.trf-status.is-live i {
+  background: #3fcf8e;
+  animation: trf-pulse 2s ease-out infinite;
+}
+
+.trf-status.is-offline i,
+.trf-status.is-failed i {
+  background: #ffb454;
+}
+
+@keyframes trf-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgba(63, 207, 142, 0.6);
+  }
+  to {
+    box-shadow: 0 0 0 10px rgba(63, 207, 142, 0);
+  }
+}
+
+.trf-live-minutes {
+  display: flex;
+  flex-direction: column;
+}
+
+.trf-live-minutes > div {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 3px;
+  min-height: 92px;
+}
+
+.trf-live-minutes i {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: #57a8f0;
+  transition: height 0.6s var(--ease);
+}
+
+.trf-live-minutes i.is-zero {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.trf-live-minutes footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 7px;
+  color: #b9c7d9;
+  font-size: 12px;
+}
+
+.trf-live-people ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trf-live-people li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.11);
+  animation: over-rise 0.5s var(--ease) both;
+}
+
+.trf-live-people li:first-child {
+  border-top: 0;
+}
+
+.trf-live-people svg {
+  flex: none;
+  color: var(--konyak);
+}
+
+.trf-live-people li > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.trf-live-people strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trf-live-people small,
+.trf-live-people time,
+.trf-live-people p,
+.trf-live-people .is-more {
+  color: #b9c7d9;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Dönem çubuğu ---------- */
+
+.trf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.trf-bar > span {
+  flex: 1;
+  color: var(--a-muted);
+}
+
+/* ---------- Sayılar ---------- */
+
+.trf .trf-metrics {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.trf-metrics .adm-metric {
+  cursor: default;
+}
+
+.trf-metrics .adm-metric:hover {
+  background: none;
+}
+
+.trf-metrics .is-up b {
+  color: var(--a-success);
+}
+
+.trf-metrics .is-down b {
+  color: #b42318;
+}
+
+/* ---------- Grafik ---------- */
+
+.adm-area .is-before {
+  fill: none;
+  stroke: #8593a5;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+
+.trf-legend {
+  display: flex;
+  gap: 18px;
+  margin-bottom: 12px;
+  color: var(--a-muted);
+  font-size: 13px;
+}
+
+.trf-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  margin-right: 7px;
+  border-top: 2.5px solid var(--a-accent);
+  vertical-align: middle;
+}
+
+.trf-legend .is-before::before {
+  border-top: 2px dashed #8593a5;
+}
+
+.trf-table summary {
+  width: max-content;
+  color: var(--a-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trf table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.trf-table table {
+  margin-top: 12px;
+}
+
+.trf th,
+.trf td {
+  padding: 8px 0 8px 14px;
+  border-top: 1px solid var(--a-line);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.trf th {
+  border-top: 0;
+  color: var(--a-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.trf th:first-child,
+.trf td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+/* ---------- Sayfalar ---------- */
+
+.trf-pages {
+  table-layout: fixed;
+}
+
+.trf-pages th:first-child {
+  width: 62%;
+}
+
+.trf-pages a {
+  display: block;
+  overflow: hidden;
+  color: var(--a-text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trf-pages a:hover {
+  color: var(--a-accent);
+}
+
+.trf-pages i {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--a-accent);
+  transition: width 0.6s var(--ease);
+}
+
+.trf .trf-sub {
+  margin: 22px 0 10px;
+  font-size: 14px;
+}
+
+/* ---------- Ziyaretten talebe ---------- */
+
+.trf-funnel {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trf-funnel li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 7px 12px;
+}
+
+.trf-funnel strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trf-funnel small {
+  margin-left: 8px;
+  color: var(--a-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.trf-funnel i {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--a-hover);
+}
+
+.trf-funnel i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: var(--a-accent);
+  transform: scaleX(var(--w));
+  transform-origin: 0 50%;
+  transition: transform 0.7s var(--ease);
+  animation: bar-in 0.8s calc(var(--n) * 90ms + 0.2s) var(--ease) backwards;
+}
+
+/* ---------- Yoğun saatler ---------- */
+
+.trf-heat p {
+  margin-bottom: 14px;
+  color: var(--a-muted);
+}
+
+.trf-heat p strong {
+  color: var(--a-text);
+}
+
+.trf-heat-grid > div {
+  display: grid;
+  grid-template-columns: 34px repeat(24, minmax(0, 1fr));
+}
+
+.trf-heat-grid span {
+  align-self: center;
+  color: var(--a-muted);
+  font-size: 12px;
+}
+
+.trf-heat-grid i {
+  height: 40px;
+  border: 1px solid var(--a-surface);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--a-accent) calc(var(--v) * 100%), #eef2f6);
+}
+
+.trf-heat-grid i:hover {
+  border-color: var(--a-text);
+}
+
+.trf-heat-hours em {
+  margin-top: 5px;
+  color: var(--a-muted);
+  font-size: 12px;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+/* ---------- Alt ---------- */
+
+.trf-duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.trf-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  color: var(--a-muted);
+}
+
+@media (max-width: 1180px) {
+  .trf-live {
+    grid-template-columns: 1fr 1.4fr;
+  }
+
+  .trf-live-people {
+    grid-column: 1 / -1;
+  }
+
+  .trf .trf-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .trf-metrics .adm-metric:nth-child(n) {
+    border-top: 1px solid var(--a-line);
+    border-left: 1px solid var(--a-line);
+    margin: -1px 0 0 -1px;
+  }
+}
+
+@media (max-width: 960px) {
+  .trf .adm-grid--main {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .trf-live {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 22px 20px;
+  }
+
+  .trf .trf-metrics,
+  .trf-duo {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .trf-duo {
+    grid-template-columns: 1fr;
+  }
+
+  .trf-bar > span {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .trf-pages th:first-child {
+    width: 48%;
+  }
+
+  .trf-pages th {
+    vertical-align: bottom;
+  }
+
+  .trf-heat-grid > div {
+    grid-template-columns: 28px repeat(24, minmax(0, 1fr));
+  }
+
+  .trf-heat-grid i {
+    height: 26px;
+    border-radius: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trf *,
+  .trf *::before,
+  .trf *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
